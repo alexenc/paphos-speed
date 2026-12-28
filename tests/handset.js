@@ -1,0 +1,32 @@
+// The phone's start screen and buttons: everything fits without scrolling, nothing lies over anything else, and buttons come only when they do something.
+// node tests/handset.js [port]
+const {chromium}=require('playwright'),P=process.argv[2]||8123;let bad=0;const ok=(t,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',t,x)};
+const SIZES=[[393,660],[320,568],[360,560],[430,800],[740,340],[667,330],[852,393]];
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-proxy-server']}),c=await b.newContext({viewport:{width:393,height:660},isMobile:true,hasTouch:true}),g=await c.newPage();g.setDefaultTimeout(8000);
+g.on('pageerror',e=>ok('no error',false,e.stack.slice(0,400)));
+await c.route(/cdn\.jsdelivr\.net/,r=>r.fulfill({path:'node_modules/three/build/three.module.js',contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));await c.route(/fonts\.g/,r=>r.abort());
+await g.goto(`http://localhost:${P}/`);await g.waitForFunction('window.game&&!document.getElementById("start").disabled&&!document.getElementById("load")',null,{timeout:90000});await g.evaluate(()=>{game.stop();game.render=()=>{}});
+const shown=i=>g.evaluate(i=>{const e=document.getElementById(i);for(const a of document.getAnimations())try{a.finish()}catch{}return !!e&&!e.hidden&&!!e.getClientRects().length},i);
+// the parts of the screen that lie over each other or stick out
+const clash=ids=>g.evaluate(ids=>{for(const a of document.getAnimations())try{a.finish()}catch{}const L=ids.map(i=>[i,document.getElementById(i)]).filter(([,e])=>e?.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(([i,e])=>[i,e.getBoundingClientRect()]),o=[];for(const[i,r]of L)if(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1)o.push(i+' sticks out');for(let i=0;i<L.length;i++)for(let j=0;j<i;j++){const a=L[i][1],b=L[j][1];if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)o.push(L[i][0]+' over '+L[j][0])}return o},ids);
+ok('no gears on the start screen',!await shown('gearT'));
+// with the board of the event, as our own server shows it
+await g.evaluate(()=>{document.getElementById('tEvent').hidden=false;document.getElementById('tMe').hidden=false;document.getElementById('tEvH').textContent='Battle for the Achna leaderboard';document.getElementById('tEvB').innerHTML='<li><i>1</i><b>Nina</b><span></span><u>1:20.000</u></li>'.repeat(3);document.getElementById('tEvW').textContent='1:20.000 to beat, with any car';document.getElementById('tEvAll').textContent='See all 9 drivers';document.getElementById('tEvGo').textContent='Race now'});
+for(const[w,h]of SIZES){await g.setViewportSize({width:w,height:h});await g.waitForTimeout(100);const r=await clash(['tEvent','carsT','start','tHero','tMe','tMenu']);const s=await g.evaluate(()=>{const t=document.getElementById('title');return t.scrollHeight-t.clientHeight});ok(`start screen ${w} x ${h}`,!r.filter(q=>!/^carsT sticks/.test(q)).length&&s<2,JSON.stringify([s,...r]))}
+await g.setViewportSize({width:393,height:660});await g.tap('#carsT [data-car=s2000]');ok('a tap chooses a car, and it stands in the middle',await g.evaluate(()=>{const r=document.querySelector('#carsT [aria-pressed=true]').getBoundingClientRect();return game.me.kind==='s2000'&&Math.abs(r.left+r.width/2-innerWidth/2)<30}));
+await g.tap('#tMenu');ok('news and credits on their own page',await shown('news')&&await shown('by'));await g.tap('#menuX');
+await g.tap('#start');await g.evaluate(()=>{game.stop();window.go=(n,k)=>{if(k)game.keys[k]=true;for(let i=0;i<n;i++){game.tick(1/60);game.hud(1/60)}if(k)game.keys[k]=false}});
+await g.evaluate(()=>go(30));ok('standing: Get out',await shown('pF')&&!await shown('pE'));ok('no gears, no clutter',!(await Promise.all(['gear','pGear','pC','bCars','bNet','bHero','bTime','bReset','logo'].map(shown))).some(Boolean));
+await g.evaluate(()=>go(120,'KeyW'));ok('driving: no Get out',!await shown('pF')&&!await shown('bBack'));
+const HUD=['bMap','bRetos','bCam','bOpt','tach','stick','pGas','pBrake','pHand','pF','pE','pNos','pRun','pEmo','bBack','goal','lap','streetName'];
+const sizes=async t=>{for(const[w,h]of SIZES){await g.setViewportSize({width:w,height:h});await g.waitForTimeout(80);const r=await clash(HUD);ok(`${t} ${w} x ${h}`,!r.length,r.join(', '))}await g.setViewportSize({width:393,height:660})};
+await g.evaluate(()=>{for(const i of['pF','pE','pNos','bBack'])document.getElementById(i).hidden=false});await sizes('all driving buttons at once');
+await g.evaluate(()=>{game.setGuide('Kings Avenue Mall',500,50);go(5)});await sizes('with a guide');await g.evaluate(()=>game.clearGuide());
+await g.evaluate(()=>{game.toTrack(true);go(200,'KeyW')});ok('a lap is running',await shown('lap'));await sizes('on a lap');
+// stuck: the gas is held and the car doesn't move
+await g.evaluate(()=>{game.jump(430,1800);go(30);const s=game.me.s,x=s.x,z=s.z;game.keys.KeyW=true;for(let i=0;i<200;i++){game.tick(1/60);s.x=x;s.z=z;s.wx=s.wz=s.vx=s.speed=0;game.hud(1/60)}game.keys.KeyW=false});ok('stuck: Back on the road',await shown('bBack')&&/road/.test(await g.textContent('#bBack')));
+await g.tap('#bBack');await g.evaluate(()=>go(200,'KeyW'));ok('gone once it drives',!await shown('bBack'),await g.evaluate(()=>[game.me.s.speed,game.me.s.x,game.me.s.z,game.me.s.th].join()));
+await g.evaluate(()=>{const s=game.me.s;s.wx=s.wz=0;go(1);for(let i=0;i<400&&game.me.s.speed>.3;i++){game.keys.Space=true;go(1)}game.keys.Space=false;go(6)});ok('standing again',await shown('pF'),await g.evaluate(()=>[game.me.s.speed,game.me.s.vx,game.keys.KeyW,game.inp.gas].join()));await g.tap('#pF');await g.evaluate(()=>go(20));ok('on foot beside the car: Get in, Run',await shown('pF')&&await shown('pRun')&&!await shown('pGas'));await sizes('on foot');
+await g.evaluate(()=>{const f=game.foot;f.x+=60;go(5)});ok('far from it: the way back',await shown('bBack')&&/car/.test(await g.textContent('#bBack')));await g.tap('#bBack');await g.evaluate(()=>go(20));if(await g.evaluate(()=>!!game.foot))await g.tap('#pF');ok('in the car again',await g.evaluate(()=>!!game.me));
+await g.tap('#bOpt');await g.waitForTimeout(700);for(const i of['mBack','mHero'])ok(`${i} in the menu`,await shown(i));await g.tap('#optP [data-key=KeyN]');ok('Friends from the menu',await shown('netP'));
+await b.close();console.log(bad?bad+' wrong':'all good');process.exit(bad?1:0)})().catch(e=>{console.log(e);process.exit(1)});
