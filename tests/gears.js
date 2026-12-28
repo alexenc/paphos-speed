@@ -1,10 +1,9 @@
-// automatic and manual gears in the real game: never shifts by itself in manual, reverse, limits, remembered, menus and phones. node tests/gears.js [L|P|S for phone sizes]
-const Z={L:[844,390],P:[390,844],S:[360,740]}[process.argv[2]];(async()=>{const{b,g}=await require('./lib')(Z?{viewport:{width:Z[0],height:Z[1]},hasTouch:true,isMobile:true}:{viewport:{width:1100,height:640}});const n=process.argv[2]||'D';
+// automatic and manual gears in the real game: never shifts by itself in manual, reverse, limits, remembered and menus (phones have automatic gears only: phonefriends.js). node tests/gears.js
+(async()=>{const{b,g}=await require('./lib')({viewport:{width:1100,height:640}});const n='D';
 const pic=async q=>{await g.evaluate(()=>{game.render(.016);game.hud(1)});await g.screenshot({path:`out/g_${n}${q}.jpg`,type:'jpeg'})};
 const run=(f,k={})=>g.evaluate(([f,k])=>{const c=new Set;for(const q of['KeyW','KeyA','KeyD','KeyS','Space'])game.keys[q]=!!k[q];for(let i=0;i<f;i++){game.tick(1/60);c.add(game.me.s.gear)}game.hud(1);const s=game.me.s;return `${gear.textContent} ${(s.vx*3.6).toFixed(0)}km/h ${s.rpm|0}rpm${c.size>1?' SHIFTED':''}`},[f,k]);
 await pic('title');console.log(n,'start',await g.evaluate(()=>[tMan.checked,game.save.manual]));
 await g.click('#tMan');await g.evaluate(()=>start.click());console.log('stored',await g.evaluate(()=>[game.save.manual,JSON.parse(localStorage['paphos-speed-1']).manual]));
-if(Z){await g.tap('#pUp');await run(30,{KeyW:1});await pic('drive');console.log('tap +',await g.evaluate(()=>game.me.s.gear+1));await g.tap('#pDn');await run(120,{KeyS:1});await g.tap('#pDn');console.log('tap − twice',await run(60,{KeyW:1}));console.log('auto hides',await g.evaluate(()=>{oGear.value='0';oGear.onchange({target:oGear});return getComputedStyle(pGear).display}));return b.close()}
 await g.evaluate(()=>{for(const t of game.traffic)t.g.visible=false;game.jump(3000,-1600)});const K=k=>g.keyboard.press(k),o=[];
 o.push('W 5s '+await run(300,{KeyW:1}));await K('e');o.push('E '+await run(60,{KeyW:1}));await K('q');await K('q');o.push('QQ fast: '+await run(1)+' "'+await g.evaluate(()=>toast.textContent)+'"');
 o.push('brake 6s '+await run(360,{KeyS:1}));await K('q');o.push('Q '+await run(1));if(await g.evaluate(()=>!game.me.s.back))await K('q');o.push('R idle '+await run(30));o.push('R gas '+await run(90,{KeyW:1}));await K('e');o.push('E at speed '+await run(1));o.push('R brake '+await run(120,{KeyS:1}));await K('e');o.push('E '+await run(90,{KeyW:1}));console.log(o.join('\n'));
