@@ -22,7 +22,7 @@ export function makeTuneshop(G) {
   const R = G.renderer, save = G.save, M = { on: false }; save.cash = Math.max(TEST_CASH, Number.isFinite(save.cash) ? Math.round(save.cash) : CASH); { const o = save.tune && typeof save.tune === 'object' ? save.tune : {}; save.tune = {}; for (const k in RIDES) if (o[k]) save.tune[k] = clean(o[k]); }
   const tuneOf = kind => save.tune[kind] || stock(), wardrobe = m => m.v ||= { kind: m.kind, g: m.group, body: m.body, wheels: m.wheels, paint: m.mats.paint, glass: m.glassG };
   const show = (c, t) => { c.model.kind = c.kind; dress(wardrobe(c.model), lookOf(t)); };
-  M.wear = c => { const t = M.of(c); c.s.spec = specOf(c.kind, t); show(c, t); }; M.wearAs = (c, t, L) => { c.s.spec = specOf(c.kind, t); c.model.kind = c.kind; dress(wardrobe(c.model), L || lookOf(t)); }; /* a friend's car, with that friend's parts */ M.of = c => c.stock ? stock() : tuneOf(c.kind); M.pay = n => { save.cash += n; G.store(); };
+  M.wear = c => { const t = M.of(c); c.s.spec = specOf(c.kind, t); show(c, t); }; M.wearAs = (c, t, L) => { c.tuned = t; c.s.spec = specOf(c.kind, t); c.model.kind = c.kind; dress(wardrobe(c.model), L || lookOf(t)); }; /* a friend's car, with that friend's parts */ M.of = c => c.stock ? stock() : tuneOf(c.kind); M.pay = n => { save.cash += n; G.store(); };
 
   // ---------- the room
   let S = null, cam, floor, room, shade, ring, key, exp0 = 1, car = null, pit = null, t = null, tab = 0, cat = null, pre = null, clock = 0, idle = 0, kick = 0, dropFrom = 0, sure = 0, from = null, rows = null, wait = null; const V = { a: 2.5, h: .34, d: 6.3, y: .55, z: 0 }, turn = { a: 0, h: 0, d: 1 }, ptr = new Map(); let pinch = 0;

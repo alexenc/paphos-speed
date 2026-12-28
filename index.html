@@ -58,6 +58,7 @@
 
 <section id="title" inert>
   <div><h1>APHRODITE <i>SPEED</i></h1><p>The real streets of Paphos, from the harbour to the old town. Pick your car.</p>
+  <button id="tEvent" type="button" hidden></button>
   <div id="carsT" class="rides" role="group" aria-label="Your car"></div>
   <div class="go"><button id="start" disabled>Drive</button><button id="tHero" type="button">Your character</button><button id="tMenu" type="button" aria-expanded="false" aria-controls="menu">Public games and news <b></b></button><label id="gearT"><input id="tMan" type="checkbox"><span><b>Manual gears</b><i class="pc">Q down, E up. V switches while you drive</i><i class="ph">+ and − buttons. Off: automatic</i></span></label></div><small id="loadMsg" role="status"></small></div>
   <aside id="menu" aria-label="Public games and news">
@@ -90,6 +91,11 @@
 </section>
 
 <section id="retosP" class="panel sheet" hidden><header><h2>Challenges</h2><div id="retosF" role="group" aria-label="Kind of challenge"></div><button class="x" data-close>Close</button></header><div id="retosL"></div></section>
+
+<section id="eventP" class="panel sheet" aria-labelledby="evT" hidden><h2 id="evT"></h2><p id="evL"></p><p id="evS"></p>
+  <form id="evF"><label>Your name<input id="evName" maxlength="14" autocomplete="off" placeholder="Driver"></label><button id="evGo">Take part</button><small id="evN"></small></form><p id="evM" role="status"></p>
+  <div id="evQ"><input id="evFind" type="search" maxlength="14" autocomplete="off" placeholder="Find a player" aria-label="Find a player"><button id="evMe" type="button">My place</button></div>
+  <ol id="evB"></ol><div id="evPg"><button id="evPrev" type="button">Previous</button><span id="evAt" role="status"></span><button id="evNext" type="button">Next</button></div><button class="x" data-close>Close</button></section>
 
 <div id="netAsk" role="alert" hidden><div><b id="netAskT"></b><span id="netAskS"></span></div><button id="netYes"></button><button id="netNo"></button></div>
 

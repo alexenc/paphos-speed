@@ -3,31 +3,15 @@ import * as THREE from './three.js';
 import { W, Buf, ring, groundH, hashWall, offRoad, hitWalls } from './world.js';
 import { merge, at } from './cars.js';
 import { buildEntrance, ARCH } from './entrance.js';
-import { NAME, SITE, WIDTH, LINE, SECTORS, LANES, ACCESS } from './achna.js';
+import { NAME, WIDTH, SECTORS, LANES, ACCESS } from './achna.js';
+import { C, HALF, OUT, trace, locate, near } from './track.js';
 
-const STEP = 2, HALF = WIDTH / 2, OUT = HALF + 1.1, TRACE = 20;           // OUT: from here on all four wheels are off the track. TRACE: metres between two noted times of a lap
-const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const TRACE = 20, TRAIL = .2;                                              // TRACE: metres between two noted times of a lap. TRAIL: seconds between two noted places, for the event (event.js)
+const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lapTime = t => { const k = Math.round(t * 1000); return `${Math.floor(k / 60000)}:${String(Math.floor(k / 1000) % 60).padStart(2, '0')}.${String(k % 1000).padStart(3, '0')}`; };
 const sec = t => t.toFixed(3), gap = d => `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(3)}`;
-export const C = { name: NAME, S: [], len: 0, gates: [] };                  // S: a sample every STEP metres: place, direction, bend (positive turns right)
+export { C, locate, near };
 
-// ---------- the line
-function trace() {
-  if (C.S.length) return; const n = LINE.length, c = Math.cos(SITE.turn), s = Math.sin(SITE.turn), P = LINE.map(([x, z]) => [SITE.x + x * c - z * s, SITE.z + x * s + z * c]), fine = [];
-  // a smooth closed curve through the points (centripetal Catmull-Rom, which makes no loops)
-  for (let i = 0; i < n; i++) { const p = [-1, 0, 1, 2].map(k => P[(i + k + n) % n]), t = [0]; for (let k = 1; k < 4; k++) t.push(t[k - 1] + Math.sqrt(hyp(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]))); const mix = (a, b, ta, tb, u) => [0, 1].map(j => (a[j] * (tb - u) + b[j] * (u - ta)) / (tb - ta)), m = Math.ceil(hyp(p[2][0] - p[1][0], p[2][1] - p[1][1]) * 2); for (let k = 0; k < m; k++) { const u = t[1] + (t[2] - t[1]) * k / m, A = mix(p[0], p[1], t[0], t[1], u), B = mix(p[1], p[2], t[1], t[2], u), D = mix(p[2], p[3], t[2], t[3], u); fine.push(mix(mix(A, B, t[0], t[2], u), mix(B, D, t[1], t[3], u), t[1], t[2], u)); } }
-  fine.push(fine[0]); const cum = [0]; for (let i = 1; i < fine.length; i++) cum.push(cum[i - 1] + hyp(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1])); C.len = cum[cum.length - 1]; const N = Math.round(C.len / STEP); C.step = C.len / N;
-  for (let i = 0, j = 1; i < N; i++) { const d = i * C.step; while (cum[j] < d) j++; const u = (d - cum[j - 1]) / (cum[j] - cum[j - 1] || 1); C.S.push({ x: fine[j - 1][0] + (fine[j][0] - fine[j - 1][0]) * u, z: fine[j - 1][1] + (fine[j][1] - fine[j - 1][1]) * u, s: d }); }
-  const q = i => C.S[(i + N) % N]; C.S.forEach((p, i) => { const a = q(i - 1), b = q(i + 1), l = hyp(b.x - a.x, b.z - a.z); p.tx = (b.x - a.x) / l; p.tz = (b.z - a.z) / l; }); C.S.forEach((p, i) => { const a = q(i - 3), b = q(i + 3); p.k = wrap(Math.atan2(b.tz, b.tx) - Math.atan2(a.tz, a.tx)) / (6 * C.step); });
-  C.gates = [0, ...SECTORS].map(f => ({ s: f * C.len, ...q(Math.round(f * N)) })); C.at = i => q(i); C.near = near; C.box = [Math.min(...C.S.map(p => p.x)), Math.min(...C.S.map(p => p.z)), Math.max(...C.S.map(p => p.x)), Math.max(...C.S.map(p => p.z))];
-}
-// the closest sample; from: where the last search ended, or nothing to look at the whole lap
-export function locate(x, z, from) {
-  const N = C.S.length; let b = 0, bd = 1e9; const see = i => { const p = C.S[(i + N) % N], d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; b = (i + N) % N; } };
-  if (from === undefined) for (let i = 0; i < N; i++) see(i); else { for (let i = from - 20; i <= from + 40; i++) see(i); if (bd > 900) return locate(x, z); }
-  const p = C.S[b], along = (x - p.x) * p.tx + (z - p.z) * p.tz; return { i: b, s: (p.s + along + C.len) % C.len, o: (z - p.z) * p.tx - (x - p.x) * p.tz, d: Math.sqrt(bd) };   // o: metres to the right of the middle
-}
-export const near = (x, z, m = 60) => C.S.length > 0 && x > C.box[0] - m && x < C.box[2] + m && z > C.box[1] - m && z < C.box[3] + m;
 const spot = (p, o) => [p.x - p.tz * o, p.z + p.tx * o];                      // o metres to the right
 
 // ---------- before the ground is drawn: the track as a street that nobody else uses, and the way in
@@ -106,19 +90,19 @@ export function buildCircuit(scene) {
 export function makeCircuit(G) {
   const rec = G.save.circuit ||= {}; rec.own ||= {}; rec.pals ||= {}; rec.sec ||= [0, 0, 0]; rec.laps ||= 0;   // own: your best lap with each car; pals: the best lap of each friend you have driven with; sec: your best sectors
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, valid = t => typeof t === 'number' && isFinite(t) && t > 20 && t < 1800;
-  const panel = el('div'), head = el('header'), lapN = el('b'), flag = el('span'), clock = el('strong'), delta = el('em'), cells = [1, 2, 3].map(i => { const d = el('div'), b = el('b', '', '–'); d.append(el('small', '', `S${i}`), b); d.val = b; return d; }), row = el('div', 'secs'), facts = el('dl'), board = el('ol'); panel.id = 'lap'; panel.hidden = true; head.append(lapN, flag); row.append(...cells); const fact = n => { const d = el('dd', '', '–'); facts.append(el('dt', '', n), d); return d; }, fLast = fact('Last'), fBest = fact('Your best'), fRec = fact('Record'); panel.append(head, clock, delta, row, facts, board); document.getElementById('toast').before(panel);
+  const panel = el('div'), head = el('header'), lapN = el('b'), flag = el('span'), clock = el('strong'), delta = el('em'), cells = [1, 2, 3].map(i => { const d = el('div'), b = el('b', '', '–'); d.append(el('small', '', `S${i}`), b); d.val = b; return d; }), row = el('div', 'secs'), facts = el('dl'), board = el('ol'); panel.id = 'lap'; panel.hidden = true; head.append(lapN, flag); row.append(...cells); const fact = n => { const d = el('dd', '', '–'); facts.append(el('dt', '', n), d); return d; }, fLast = fact('Last'), fBest = fact('Your best'), fRec = fact('Record'), fEv = fact('Event'); panel.append(head, clock, delta, row, facts, board); document.getElementById('toast').before(panel);
   let L = null, prev = [], pi, px, pz, lastLap = null, show = 0, uiT = 0, pals = 0, marks = [], drawn = '', n = 0, back = null, freeze = 0, seen = new Map();
 
   // everybody's best lap, fastest first: your own with each car, and one for each friend
   const entries = () => [...Object.entries(rec.own).map(([k, r]) => ({ me: true, n: 'You', k, t: r.t, s: r.s })), ...Object.entries(rec.pals).map(([n, r]) => ({ n, k: r.k, t: r.t, s: r.s }))].sort((a, b) => a.t - b.t);
   const best = () => entries()[0], mine = () => entries().find(e => e.me), topSec = i => Math.min(...[rec.sec[i], ...Object.values(rec.pals).map(r => r.s[i])].filter(v => v > 0));
-  const start = t => { n++; L = { n, t, i: 0, split: [], from: 0, dirty: false, tr: [0] }; marks = []; };
+  const start = t => { n++; L = { n, t, i: 0, split: [], from: 0, dirty: false, tr: [0], way: [] }; marks = []; G.started?.(); };
   const off = () => { L = null; n = 0; marks = []; lastLap = null; };
   function split(i, t) {                                                    // violet: faster than anybody; green: your own best; yellow: slower
     const v = t - L.from; L.from = t; L.split[i] = v; const top = topSec(i), own = rec.sec[i]; marks[i] = L.dirty ? 'bad' : !(v > top) ? 'top' : !own || v < own ? 'own' : 'slow'; if (!L.dirty && (!own || v < own)) rec.sec[i] = v; G.beep(marks[i] === 'top' ? 1240 : 940, .1);
   }
   function finish(t) {
-    split(2, t); const kind = G.me().kind, lap = { t, s: L.split.slice(), k: kind, dirty: L.dirty, m: marks.slice(), d: L.tr }; lastLap = lap; rec.laps++; freeze = 4; const old = rec.own[kind], rcd = best(), was = mine(); lap.gap = old ? t - old.t : null;
+    split(2, t); const kind = G.me().kind, lap = { t, s: L.split.slice(), k: kind, dirty: L.dirty, m: marks.slice(), d: L.tr, way: L.way }; lastLap = lap; rec.laps++; freeze = 4; const old = rec.own[kind], rcd = best(), was = mine(); lap.gap = old ? t - old.t : null;
     if (!lap.dirty && valid(t)) { if (!old || t < old.t) rec.own[kind] = { t: +t.toFixed(3), s: lap.s.map(v => +v.toFixed(3)), d: L.tr.map(v => +v.toFixed(2)) }; const top = !rcd || t < rcd.t; lap.news = top ? 'Track record' : !was || t < was.t ? 'Your best lap' : !old || t < old.t ? `Best lap with the ${G.names(kind)}` : ''; if (lap.news) { G.toast(`${lap.news}: ${lapTime(t)}`, 4); G.beep(top ? 1480 : 1180, .5); } }
     else G.toast(`${lapTime(t)}, not counted: you left the track`, 3.5); G.store(); led(); G.lapped?.(lap);
   }
@@ -134,7 +118,7 @@ export function makeCircuit(G) {
     const hold = freeze > 0 && lastLap, t = hold ? lastLap.t : L?.t ?? 0, race = G.racing(), list = document.getElementById('netL'); panel.classList.toggle('race', race); panel.style.top = race && innerWidth > 820 && innerHeight > 480 && !list.hidden ? `${list.offsetTop + list.offsetHeight + 8}px` : ''; panel.classList.toggle('dirty', !!(hold ? lastLap.dirty : L?.dirty)); text(lapN, L ? `Lap ${hold ? lastLap.nr ?? L.n - 1 : L.n}` : NAME); text(flag, (hold ? lastLap.dirty : L?.dirty) ? 'Off the track, not counted' : hold && lastLap.news ? lastLap.news : L ? '' : 'Cross the line to start'); text(clock, hold ? lapTime(t) : L ? lapTime(t).slice(0, -2) : '0:00.0');
     const own = rec.own[G.me()?.kind]; let d = null; if (hold) d = lastLap.gap; else if (L && own?.d) { const u = L.s / TRACE, i = Math.floor(u), a = own.d[i], b = own.d[i + 1] ?? own.t; if (a !== undefined) d = L.t - a - (b - a) * (u - i); } text(delta, d === null || d === undefined ? '' : gap(d)); cls(delta, d < 0 ? 'fast' : 'late');
     const V = hold ? lastLap.s : L?.split || [], M = hold ? lastLap.m : marks; cells.forEach((c, i) => { const now = L && !hold && i === L.i; text(c.val, V[i] !== undefined ? sec(V[i]) : now ? (L.t - L.from).toFixed(1) : '–'); cls(c, V[i] !== undefined ? M[i] : now ? 'now' : ''); });
-    const m = own, r = best(); text(fLast, lastLap ? lapTime(lastLap.t) + (lastLap.dirty ? ' off' : '') : '–'); text(fBest, m ? lapTime(m.t) : '–'); text(fRec, r ? `${lapTime(r.t)} ${r.n}` : '–');
+    const m = own, r = best(); text(fLast, lastLap ? lapTime(lastLap.t) + (lastLap.dirty ? ' off' : '') : '–'); text(fBest, m ? lapTime(m.t) : '–'); text(fRec, r ? `${lapTime(r.t)} ${r.n}` : '–'); { const e = G.event?.() || ''; text(fEv, e); fEv.hidden = fEv.previousSibling.hidden = !e; }
     const E = entries(), key = JSON.stringify(E.map(e => [e.n, e.k, e.t])) + pals + G.me()?.kind; if (key === drawn) return; drawn = key; const T = E.slice(0, 5), k = E.findIndex(e => e.me && e.k === G.me()?.kind); if (k > 4) T[4] = E[k]; board.replaceChildren(...T.map(e => { const li = el('li', `${e.me ? 'me' : ''}${e === E[0] ? ' first' : ''}`); li.append(el('i', '', E.indexOf(e) + 1), el('b', '', e.n), el('span', '', G.names(e.k)), el('u', '', lapTime(e.t))); return li; })); board.hidden = !T.length;
   }
   function update(dt) {
@@ -145,6 +129,7 @@ export function makeCircuit(G) {
     C.gates.forEach((g, i) => { const d = (s.x - g.x) * g.tx + (s.z - g.z) * g.tz, o = Math.abs((s.z - g.z) * g.tx - (s.x - g.x) * g.tz), a = prev[i]; prev[i] = o < HALF + 14 && Math.abs(d) < 40 ? d : undefined; if (a === undefined || prev[i] === undefined || Math.sign(a) === Math.sign(d) && d !== 0) return; const late = dt * d / (d - a || 1);
       if (a < 0 && d >= 0) { if (i === 0) { if (L && L.i === 2) finish(L.t - late); start(late); L.kind = c.kind; } else if (L && L.i === i - 1) { split(i - 1, L.t - late); L.i = i; } } else if (i === 0 && a >= 0 && d < 0 && L) off(); });
     if (L) { L.s = L.i === 0 && q.s > C.len * .6 ? 0 : L.i === 2 && q.s < C.len * .3 ? C.len : q.s; const k = Math.floor(L.s / TRACE); if (k === L.tr.length) L.tr.push(L.t - (L.s - k * TRACE) / Math.max(3, s.speed)); else if (k > L.tr.length && k < L.tr.length + 4) while (L.tr.length <= k) L.tr.push(L.t); }
+    if (L && L.t >= L.way.length / 3 * TRAIL && L.way.length < 6000) L.way.push(L.t, s.x, s.z);
     show = q.d < 45 && !G.hidden(); panel.hidden = !show; if (show && uiT <= 0) draw(); if (uiT <= 0) uiT = .05;
   }
   led();

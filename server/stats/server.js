@@ -3,7 +3,7 @@
 //   node stats.mjs             serve
 //   node stats.mjs password    set the password of /admin (typed in, never shown)
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { randomBytes, createHash, createHmac, scryptSync, scrypt, timingSafeEqual } from 'node:crypto'; import { DatabaseSync } from 'node:sqlite'; import { Reader } from 'mmdb-lib';
-import { QUESTS } from './spots.js';
+import { QUESTS } from './spots.js'; import { makeRace, COOKIE, LAPMAX } from './race.js';
 const DATA = path.resolve(process.env.DATA || 'data'), WEB = path.resolve(process.env.STATIC || 'admin'), GEO = process.env.GEO || 'geo', PORT = +process.env.PORT || 8080, ZONE = process.env.ZONE || 'UTC', CONTACT = process.env.CONTACT || '';
 const HOUR = 36e5, DAY = 864e5, KEEP = 365 * DAY, PASS = path.join(DATA, 'password'), LIVE = 75e3;
 fs.mkdirSync(DATA, { recursive: true });
@@ -42,6 +42,7 @@ const open = () => all('SELECT code, title, players, max FROM live.rooms WHERE p
 const sweep = () => run('DELETE FROM live.rooms WHERE players=0 OR seen<?', Date.now() - FRESH); sweep(); setInterval(() => { try { sweep(); } catch (e) { console.log('sweep failed:', e.message); } }, SWEEP).unref();
 
 // ---------- where an address is, from files on this computer
+const race = makeRace(DATA);
 const known = new Set(JSON.parse(fs.readFileSync(path.join(WEB, 'names.json'), 'utf8'))), files = {}; let geo = [];
 const loadGeo = () => { try { geo = fs.readdirSync(GEO).filter(f => f.endsWith('.mmdb')).map(f => new Reader(fs.readFileSync(path.join(GEO, f)))); } catch (e) { console.log('no location file:', e.code || e.message); } }; loadGeo();
 const place = ip => { for (const r of geo) { try { const g = r.get(ip); if (g) return [g.country_code || g.country?.iso_code || '', String(g.city?.names?.en || (typeof g.city === 'string' ? g.city : '')).slice(0, 60)]; } catch { } } return ['', '']; };
@@ -135,25 +136,31 @@ const web = http.createServer(async (q, r) => {
     }
     if (q.method === 'GET' && p === '/stats/rooms') return out(200, { rooms: open() });
     if (q.method === 'GET' && Object.hasOwn(OPEN, p)) return out(200, files[OPEN[p]], { 'Content-Type': TYPE[path.extname(OPEN[p])], ...(p.endsWith('woff2') ? { 'Cache-Control': 'public, max-age=604800' } : {}) });
-    const secure = `Path=/; Secure; HttpOnly; SameSite=Lax`, a = net(addr(q));
+    const secure = `Path=/; Secure; HttpOnly; SameSite=Lax`, a = net(addr(q)), racer = cookie(q, COOKIE);
+    if (q.method === 'GET' && p === '/stats/race') return race.look(a) ? out(200, race.state(racer, u.searchParams.get('page') || 1, u.searchParams.get('find') || '')) : out(429, { error: 'Too much' });                                             // the event and its board
     if (q.method === 'POST') {
       if (!ours(q)) return out(403, { error: 'Not from this site' }); const n = (flood.get(a) || 0) + 1; flood.set(a, n); if (n > 600) return out(429, { error: 'Too much' });
       if (p === '/stats/hit') { const b = json(await body(q, 8192)); if (!cookie(q, 'paphos_skip')) tx(() => hit(b, addr(q), String(q.headers['user-agent'] || ''))); r.writeHead(204, SAFE); return r.end(); }
+      if (p === '/stats/race/join') { const [c, x, id] = race.join(racer, a, json(await body(q, 1000))); return out(c, x, id ? { 'Set-Cookie': `${COOKIE}=${id}; Max-Age=31536000; ${secure}` } : {}); }
+      if (p === '/stats/race/start') return out(...race.begin(racer, a));
+      if (p === '/stats/race/lap') return out(...race.lap(racer, a, json(await body(q, LAPMAX))));
       if (p === '/stats/forget') {                                         // from the privacy page: delete what is known about this device, and stop counting it if asked
         const b = json(await body(q, 1000)); let n = 0; tx(() => { if (VID.test(b?.v)) { n = run('DELETE FROM visits WHERE v=?', b.v).changes; run('DELETE FROM events WHERE v=?', b.v); run('DELETE FROM players WHERE v=?', b.v); } n += run('DELETE FROM visits WHERE who=?', daily(a + String(q.headers['user-agent'] || ''))).changes; });
-        return out(200, { deleted: Number(n) }, b?.stop ? { 'Set-Cookie': `paphos_skip=1; Max-Age=31536000; ${secure}` } : {});
+        n += race.forget(racer); return out(200, { deleted: Number(n) }, { 'Set-Cookie': [`${COOKIE}=; Max-Age=0; ${secure}`, ...(b?.stop ? [`paphos_skip=1; Max-Age=31536000; ${secure}`] : [])] });
       }
       if (p === '/stats/count') return out(200, { ok: 1 }, { 'Set-Cookie': `paphos_skip=; Max-Age=0; ${secure}` });               // the player changed their mind and may be counted again
       if (p === '/admin/login') { const b = json(await body(q, 1000)), [c, x] = await login(q, b?.password ?? ''); return c === 200 ? out(200, { ok: 1 }, { 'Set-Cookie': `paphos_admin=${x}; Max-Age=2592000; ${secure}` }) : out(c, { error: x }); }
       if (!signed(q)) return out(401, { error: 'Sign in' });
       if (p === '/admin/logout') { run('DELETE FROM logins WHERE token=?', sha(cookie(q, 'paphos_admin') + stamp())); return out(200, { ok: 1 }, { 'Set-Cookie': `paphos_admin=; Max-Age=0; ${secure}` }); }
+      if (p === '/admin/race') return out(...race.change(json(await body(q, 2000))));
       if (p === '/admin/me') { const b = json(await body(q, 1000)); return out(200, { ok: 1 }, { 'Set-Cookie': b?.count ? `paphos_skip=; Max-Age=0; ${secure}` : `paphos_skip=1; Max-Age=31536000; ${secure}` }); }
       if (p === '/admin/note') { const b = json(await body(q, 2000)); run('UPDATE players SET note=? WHERE no=?', String(b?.note ?? '').slice(0, 200), +b?.no || 0); return out(200, { ok: 1 }); }
     }
     if (q.method === 'GET' && p === '/admin/data') return signed(q) ? out(200, { ...summary([1, 7, 30, 365].includes(+u.searchParams.get('days')) ? +u.searchParams.get('days') : 7), skipped: !!cookie(q, 'paphos_skip') }) : out(401, { error: 'Sign in' });
+    if (q.method === 'GET' && p === '/admin/race') return signed(q) ? out(200, race.admin(+u.searchParams.get('event') || 0, u.searchParams.get('view') || 'board', u.searchParams.get('page') || 1, u.searchParams.get('find') || '')) : out(401, { error: 'Sign in' });
     if (q.method === 'GET' && p === '/admin/player') { if (!signed(q)) return out(401, { error: 'Sign in' }); const x = player(+u.searchParams.get('no') || 0); return x ? out(200, x) : out(404, { error: 'Gone' }); }
     out(404, { error: 'Not found' });
   } catch (e) { if (!r.headersSent && !r.destroyed) out(e.code === 413 ? 413 : 500, { error: 'That did not work' }); if (e.code !== 413) console.log('error:', p, e.message); }
 });
 web.listen(PORT, () => console.log(`ready, ${known.size} places, ${geo.length} location files${stamp() ? '' : ', no password set yet'}`));
-for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { web.close(); try { db.close(); } catch { } process.exit(0); });
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { web.close(); try { db.close(); race.close(); } catch { } process.exit(0); });

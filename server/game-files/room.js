@@ -2,7 +2,7 @@
 // It can also list the public games, and says why a game can't be joined.
 // A short break in the network is bridged: the server keeps the place for a few seconds and this side connects again.
 const url = q => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?${new URLSearchParams(q)}`;
-const WHY = { 4002: 'full', 4004: 'none', 4005: 'locked', 4006: 'taken', 4007: 'many', 4009: 'tries' };
+const WHY = { 4002: 'full', 4004: 'none', 4005: 'locked', 4006: 'taken', 4007: 'many', 4009: 'tries', 4010: 'often' };
 export const server = { list: async () => { const r = await fetch('./stats/rooms', { signal: AbortSignal.timeout?.(20000) }); if (!r.ok) throw new Error(r.status); return (await r.json()).rooms; }, join: (name, hello = {}) => new Promise((ok, no) => {
   const P = new Map(), fails = new Set(); let ws, id, key, mine = {}, patch = null, snap = [], over = false, open = false, lost = 0, first = true;
   const put = (peer, presence) => { P.set(peer, { peer, sameTab: peer === id, kind: 'viewer', presence }); snap = [...P.values()]; };
