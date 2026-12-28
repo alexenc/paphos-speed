@@ -58,9 +58,13 @@
 
 <section id="title" inert>
   <div><h1>APHRODITE <i>SPEED</i></h1><p>The real streets of Paphos, from the harbour to the old town. Pick your car.</p>
-  <button id="tEvent" type="button" hidden></button>
+  <section id="tEvent" aria-labelledby="tEvH" hidden>
+    <div id="tEvS"><b>This week's event</b><span id="tEvL"></span></div>
+    <div id="tEvA"><h2 id="tEvH"></h2><span id="tEvW"></span><form id="tEvF"><input id="tEvN" maxlength="14" autocomplete="off" placeholder="Your name" aria-label="Your name on the board"><button id="tEvGo">Race now</button></form><small id="tEvP">Everybody sees your name, car and best lap. We keep your laps and may show a replay of them.</small><span id="tEvM" role="status"></span></div>
+    <div id="tEvC"><ol id="tEvB" aria-label="The fastest laps"></ol><button id="tEvAll" type="button"></button></div>
+  </section>
   <div id="carsT" class="rides" role="group" aria-label="Your car"></div>
-  <div class="go"><button id="start" disabled>Drive</button><button id="tHero" type="button">Your character</button><button id="tMenu" type="button" aria-expanded="false" aria-controls="menu">Public games and news <b></b></button><label id="gearT"><input id="tMan" type="checkbox"><span><b>Manual gears</b><i class="pc">Q down, E up. V switches while you drive</i><i class="ph">+ and − buttons. Off: automatic</i></span></label></div><small id="loadMsg" role="status"></small></div>
+  <div class="go"><button id="start" disabled>Drive</button><button id="tHero" type="button">Your character</button><button id="tMe" type="button" hidden>Save your progress</button><button id="tMenu" type="button" aria-expanded="false" aria-controls="menu">Public games and news <b></b></button><label id="gearT"><input id="tMan" type="checkbox"><span><b>Manual gears</b><i class="pc">Q down, E up. V switches while you drive</i><i class="ph">+ and − buttons. Off: automatic</i></span></label></div><small id="loadMsg" role="status"></small></div>
   <aside id="menu" aria-label="Public games and news">
     <button id="menuX" type="button">Close</button>
     <div id="menuR" hidden><h2>Public games</h2><label>Your name<input id="menuName" maxlength="14" autocomplete="off" placeholder="Driver"></label><ul class="rooms" id="roomsT"></ul><button id="menuNew" type="button">Open your own game</button></div>
@@ -93,9 +97,18 @@
 <section id="retosP" class="panel sheet" hidden><header><h2>Challenges</h2><div id="retosF" role="group" aria-label="Kind of challenge"></div><button class="x" data-close>Close</button></header><div id="retosL"></div></section>
 
 <section id="eventP" class="panel sheet" aria-labelledby="evT" hidden><h2 id="evT"></h2><p id="evL"></p><p id="evS"></p>
-  <form id="evF"><label>Your name<input id="evName" maxlength="14" autocomplete="off" placeholder="Driver"></label><button id="evGo">Take part</button><small id="evN"></small></form><p id="evM" role="status"></p>
+  <form id="evF"><label>Your name<input id="evName" maxlength="14" autocomplete="off" placeholder="Driver"></label><button id="evGo">Take part</button><small id="evN"></small></form><p id="evM" role="status"></p><button id="evKeep" type="button" hidden>Claim a username to keep your laps on every device</button>
   <div id="evQ"><input id="evFind" type="search" maxlength="14" autocomplete="off" placeholder="Find a player" aria-label="Find a player"><button id="evMe" type="button">My place</button></div>
   <ol id="evB"></ol><div id="evPg"><button id="evPrev" type="button">Previous</button><span id="evAt" role="status"></span><button id="evNext" type="button">Next</button></div><button class="x" data-close>Close</button></section>
+
+<section id="meP" class="panel sheet" aria-labelledby="meT" hidden><h2 id="meT"></h2><p id="meS"></p>
+  <form id="meF"><label>Username<input id="meName" name="username" maxlength="14" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label>Password<span><input id="mePw" name="password" type="password" maxlength="200" autocomplete="new-password"><button id="meShow" type="button" aria-pressed="false">Show</button></span></label>
+    <small id="meHint"></small><button id="meGo"></button><button id="meSwap" type="button"></button></form>
+  <div id="meIn" hidden><div><button id="meOut" type="button">Sign out</button><button id="mePassB" type="button">Change password</button><button id="meDelB" type="button">Delete username</button></div>
+    <form id="mePass" hidden><label>Old password<input id="meOld" type="password" maxlength="200" autocomplete="current-password"></label><label>New password, at least 8 characters<input id="meNew" type="password" maxlength="200" autocomplete="new-password"></label><button>Set the new password</button></form>
+    <form id="meDel" hidden><small>This deletes your username, its saved progress and all its laps on the board. It can't be undone.</small><label>Your password<input id="meSure" type="password" maxlength="200" autocomplete="current-password"></label><button>Delete everything</button></form></div>
+  <p id="meM" role="status"></p><button class="x" data-close>Close</button></section>
 
 <div id="netAsk" role="alert" hidden><div><b id="netAskT"></b><span id="netAskS"></span></div><button id="netYes"></button><button id="netNo"></button></div>
 
@@ -121,7 +134,7 @@
   <nav>
     <h2 id="optT">Paused</h2>
     <button data-close>Keep driving<kbd>Esc</kbd></button>
-    <button data-key="KeyM">Map<kbd>M</kbd></button><button data-key="KeyT">Challenges<kbd>T</kbd></button><button data-key="KeyG">Cars<kbd>G</kbd></button><button data-key="KeyN">Friends<kbd>N</kbd></button><button id="mHero">Your character<kbd>O</kbd></button>
+    <button data-key="KeyM">Map<kbd>M</kbd></button><button data-key="KeyT">Challenges<kbd>T</kbd></button><button data-key="KeyG">Cars<kbd>G</kbd></button><button data-key="KeyN">Friends<kbd>N</kbd></button><button id="mHero">Your character<kbd>O</kbd></button><button id="mMe" hidden>Save your progress</button>
     <hr>
     <button data-sub="optS">Settings</button><button data-sub="optC">Controls</button>
     <p><span id="optN"></span><button data-sub="optM">Your numbers and map credits</button></p>

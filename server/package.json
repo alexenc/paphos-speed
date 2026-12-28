@@ -1,3 +1,3 @@
-{ "name": "paphos-server", "private": true, "license": "MIT", "type": "module", "scripts": { "build": "node copy-game.mjs && node build.mjs", "start": "node start.mjs", "test": "node test/relay.mjs && node test/rooms.mjs && node test/race.mjs" },
+{ "name": "paphos-server", "private": true, "license": "MIT", "type": "module", "scripts": { "build": "node copy-game.mjs && node build.mjs", "start": "node start.mjs", "test": "node test/relay.mjs && node test/rooms.mjs && node test/race.mjs && node test/accounts.mjs" },
   "dependencies": { "mmdb-lib": "3.0.5", "three": "0.170.0", "ws": "8.23.4", "@fontsource/saira": "^5.0.0", "@fontsource/saira-condensed": "^5.0.0" },
   "devDependencies": { "esbuild": "0.28.2", "playwright-core": "1.66.1" } }

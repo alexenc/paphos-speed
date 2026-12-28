@@ -139,6 +139,7 @@ export function makeCircuit(G) {
   return {
     update, fresh() { off(); prev = []; pi = px = undefined; freeze = 0; }, get lap() { return L; }, get last() { return lastLap; }, get rec() { return rec; }, entries, C, locate,
     grid: () => place(-Math.round(70 / C.step)),                                // a flying start: 70 m before the line
+    line: () => place(-Math.round(6 / C.step)),                                 // standing right at the start and finish line
     box: i => place(-Math.round((10.6 + i * 8) / C.step), i % 2 ? 2.6 : -2.6),   // the painted boxes of the starting grid, 0 is pole position
     reset() { const s = G.me()?.s; if (!s || back === null || !near(s.x, s.z) || locate(s.x, s.z).d > 45) return null; if (L && !L.dirty) { L.dirty = true; G.strayed?.(); } px = undefined; return place(back); },
     pack() { const m = mine(); return m ? [m.t, ...m.s, m.k, L ? L.n : 0] : null; },
