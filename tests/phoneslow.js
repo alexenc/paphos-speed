@@ -1,0 +1,18 @@
+// A phone that is too slow after Drive: the game may lower the resolution and the distance, but it must not build its shaders again, because that takes so long and so much memory
+// that phones close the page. Then: Light and High chosen in the menu, and what happens when the graphics are lost. node tests/phoneslow.js [port]
+const {chromium}=require('playwright'),P=process.argv[2]||8123;let bad=0;const ok=(t,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',t,x)};
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-proxy-server']}),c=await b.newContext({viewport:{width:320,height:180},isMobile:true,hasTouch:true}),g=await c.newPage();
+g.on('pageerror',e=>ok('no error',false,e.stack.slice(0,400)));let loads=0;g.on('framenavigated',()=>loads++);
+await c.route(/cdn\.jsdelivr\.net/,r=>r.fulfill({path:'node_modules/three/build/three.module.js',contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));await c.route(/fonts\.g/,r=>r.abort());
+// the clock of the game says 95 ms per picture. Only the first picture after a change of the settings is really drawn, the others would take minutes here
+await g.addInitScript(()=>{let T=0;const raf=requestAnimationFrame.bind(window),S=window.__s={n:0,made:0,on:false};window.requestAnimationFrame=f=>raf(()=>{if(f.name!=='frame')return f(performance.now());T+=95;S.n++;f(T)});
+const l=WebGL2RenderingContext.prototype.linkProgram;WebGL2RenderingContext.prototype.linkProgram=function(p){S.made++;return l.call(this,p)};
+S.skip=()=>{const R=game.renderer,d=R.render;let was='';R.render=function(s,k){const q=[game.W.quality,R.shadowMap.enabled,R.getRenderTarget()?.texture.uuid].join();if(s===game.scene&&q===was)return;if(s===game.scene)was=q;return d.call(this,s,k)}}});
+const ready=()=>g.waitForFunction('window.game&&!document.getElementById("start").disabled',null,{timeout:60000}),frames=async n=>{const a=await g.evaluate(()=>__s.n);await g.waitForFunction(n=>window.__s.n>=n,a+n,{timeout:40000})},see=()=>g.evaluate(()=>({made:__s.made,q:game.W.quality,shadows:game.renderer.shadowMap.enabled,px:game.renderer.getPixelRatio()}));
+await g.goto(`http://localhost:${P}/`);await ready();await g.evaluate(()=>{__s.skip();document.getElementById('start').click()});await frames(8);const a=await see();await frames(110);const z=await see();
+ok('the game noticed that the phone is slow',z.q<a.q,JSON.stringify([a,z]));ok('no shaders built again',z.made-a.made<8,z.made-a.made);
+for(const q of['low','high','auto']){const f=await see();await g.evaluate(q=>{const o=document.getElementById('oQ');o.value=q;o.onchange({target:o})},q);await frames(8);const n=await see();ok(`${q} chosen in the menu`,n.made-f.made<8,`${n.made-f.made} shaders, ${await g.evaluate(()=>document.getElementById('toast').textContent)}`)}
+const lose=()=>g.evaluate(()=>{game.renderer.getContext().getExtension('WEBGL_lose_context').loseContext()});
+loads=0;await Promise.all([g.waitForEvent('framenavigated'),lose()]);await ready();const m=await g.textContent('#loadMsg');ok('graphics lost once: loaded again, lighter, with a word about it',loads===1&&/lighter/.test(m)&&await g.evaluate(()=>!game.renderer.shadowMap.enabled),m);
+await g.evaluate(()=>{__s.skip();document.getElementById('start').click()});await frames(8);await lose();await g.waitForTimeout(1500);ok('lost again soon after: it stops and says so instead of loading for ever',loads===1,await g.textContent('#loadMsg'));
+await g.setViewportSize({width:852,height:393});await g.screenshot({path:'out/phoneslow.jpg',type:'jpeg',quality:85});await b.close();process.exit(bad?1:0)})().catch(e=>{console.log(e);process.exit(1)})
