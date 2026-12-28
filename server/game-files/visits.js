@@ -36,9 +36,9 @@ export function visits(game, playing, spots) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { send(); away = Date.now(); } else { if (away && Date.now() - away > 18e5) begin(); last = performance.now(); if (!hits) send(); } });
 
   // ---------- the notice and the link to the privacy page, on the loading screen
-  const title = document.getElementById('title'), link = document.createElement('a'); link.id = 'priv'; link.href = './stats/privacy'; link.target = '_blank'; link.textContent = 'Privacy and cookies'; title.firstElementChild.append(link);
+  const title = document.getElementById('title'), link = document.createElement('a'); link.id = 'priv'; link.href = './stats/privacy'; link.target = '_blank'; link.textContent = 'Privacy and cookies'; const phone = document.body.classList.contains('phone'); (phone ? document.getElementById('menu') : title.firstElementChild).append(link);
   if (choice) return; const box = document.createElement('div'); box.id = 'cook'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Cookies');
   box.innerHTML = '<p><b>Cookies</b> May we remember this device? It shows us how often you play and which places and quests in the game you visit, for our own statistics and to show local businesses. <a href="./stats/privacy" target="_blank">More</a></p><div><button data-c="1">Accept</button><button data-c="0">No thanks</button></div>';
-  title.append(box); document.getElementById('start').addEventListener('click', () => box.remove());
+  phone ? document.getElementById('carsT').before(box) : title.append(box); document.getElementById('start').addEventListener('click', () => box.remove());
   for (const b of box.querySelectorAll('button')) b.onclick = () => { choice = b.dataset.c === '1' ? { id: hex(16), at: Date.now() } : { no: 1, at: Date.now() }; write(choice); box.remove(); if (choice.id) send(); };
 }

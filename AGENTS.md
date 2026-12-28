@@ -66,6 +66,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 | graphics settings on phones | `phoneslow.js` |
 | the light level for weak phones | `phonelight.js` |
 | panels and gears on phones | `phonefriends.js` |
+| the start screen and the buttons on phones | `handset.js` |
 | loading screen, pause menu | `menu.js`, `hero.js` |
 | how menus open, close and highlight | `motion.js` |
 
@@ -95,7 +96,8 @@ Units are metres. x points east, z points south, y up. The front of a car points
 | `quests.js`, `race.js`, `duel.js`, `radar.js`, `circuit.js`, `paintball.js`, `challenges.js` | things to do, and their panel |
 | `engine.js`, `sfx.js`, `sound.js` | sounds: the engines and everything else, made by code, and the mixer that plays them. Where `audio/takes.bin` has a recording, the mixer takes that instead |
 | `loading.js`, `pause.js` | the street map that lights up while the game loads, and the pause menu |
-| `motion.js` | the motion of the menus, with the part "motion" at the end of `style.css` |
+| `handset.js` | phones only: the simpler start screen, buttons that show only while they do something; its looks are in the part "phones" at the end of `style.css`, under `body.phone` |
+| `motion.js` | the motion of the menus, with the part "motion" of `style.css` |
 | `event.js`, `track.js` | the event for the fastest lap: its board and sending laps; the line of the circuit, shared with the server |
 | `account.js` | usernames: the panel, sending the saved game to the server and putting two versions together |
 | `telemetry.js`, `replay.js` | the full trace of a lap, shared with the server, and playing one in the game: `/?replay=<number>`, for the owner only |
@@ -164,6 +166,10 @@ Units are metres. x points east, z points south, y up. The front of a car points
 **The compiled version**
 - `server/build.mjs` makes small edits to some files (the list `EDITS`) and stops if one no longer fits. If you change such a line, update the edit.
 - It also renames pictures. A new file that loads a picture by name needs its own line in `EDITS` and in the file filter below it; otherwise the picture is missing only in the compiled version.
+
+**Phones**
+- Phones have their own layout (`body.phone`). The start screen must fit without scrolling, also with the cookie notice, and Drive and Race now must stay in view. `tests/handset.js` checks seven sizes.
+- Something new for the driving screen goes into the menu on phones, unless it is needed while the car moves.
 
 **Motion of the menus**
 - `hidden` opens and closes a panel at once, for the game and the tests. Only the picture takes longer, by CSS. Don't wait for an animation in the code.
