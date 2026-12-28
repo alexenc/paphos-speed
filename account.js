@@ -46,8 +46,9 @@ function take(j) {
   kept = { name: j.name, rev: j.rev, base: obj(j.save) ? baseOf(j.save) : kept.base, ...(kept.dirty ? { dirty: 1 } : {}) }; write(ME, kept);
 }
 
-// G: save, store, toast, openP(), openPanel, closeP, event() (the board, to look again), changed() (parts of the cars came from another device)
+// G: save, store, toast, openP(), openPanel, closeP, event() (the board, to look again), watching (a recorded lap is shown instead of the game), changed() (parts of the cars came from another device)
 export function makeAccount(G) {
+  if (G.watching) hold = true;                                              // a recorded lap is shown: nothing of that may be saved
   let sending = null, timer = 0, last = 0, changed = 0, off = true, note = '', mode = 'claim', busy = false, more = ''; const on = () => !!kept?.name && !kept.out, M = { get name() { return on() ? kept.name : ''; }, get hold() { return hold; }, get dirty() { return !!kept?.dirty; } };
   const plan = () => { if (timer || off) return; timer = setTimeout(() => { timer = 0; push(); }, Math.max(4000, last + 20000 - Date.now())); };
   // the game stored something. The server hears of it a few seconds later, at most three times a minute
@@ -95,5 +96,5 @@ export function makeAccount(G) {
   $('mePass').onsubmit = e => { e.preventDefault(); work(async () => { await ask('/password', { pass: $('meOld').value, next: $('meNew').value }); $('meOld').value = $('meNew').value = ''; more = ''; note = 'Your new password is set. Other devices have to sign in again.'; }); };
   $('meDel').onsubmit = e => { e.preventDefault(); work(async () => { await ask('/delete', { pass: $('meSure').value }); $('meSure').value = ''; kept = null; more = ''; mode = 'claim'; write(ME, null); note = 'Your username and its laps are deleted. The progress on this device is still here.'; G.event(); }); };
   $('tMe').onclick = $('evKeep').onclick = M.open; $('mMe').onclick = M.open;
-  available().then(l => { if (!l?.list) return; off = false; $('tMe').hidden = $('mMe').hidden = false; draw(); if (kept?.dirty) plan(); }); return M;
+  available().then(l => { if (!l?.list || G.watching) return; off = false; $('tMe').hidden = $('mMe').hidden = false; draw(); if (kept?.dirty) plan(); }); return M;
 }

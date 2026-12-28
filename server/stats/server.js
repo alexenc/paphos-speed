@@ -125,7 +125,7 @@ const SAFE = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-refer
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
 for (const f of fs.readdirSync(WEB)) if (TYPE[path.extname(f)]) files[f] = fs.readFileSync(path.join(WEB, f));
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`); files['privacy.html'] = Buffer.from(String(files['privacy.html']).replace('%CONTACT%', () => CONTACT ? `Write to <a href="mailto:${esc(CONTACT)}">${esc(CONTACT)}</a>.` : ''));
-const OPEN = { '/admin': 'admin.html', '/admin/': 'admin.html', '/admin/admin.js': 'admin.js', '/admin/admin.css': 'admin.css', '/admin/saira-500.woff2': 'saira-500.woff2', '/admin/saira-700.woff2': 'saira-700.woff2', '/stats/privacy': 'privacy.html', '/stats/privacy.js': 'privacy.js' };
+const OPEN = { '/admin': 'admin.html', '/admin/': 'admin.html', '/admin/admin.js': 'admin.js', '/admin/lap.js': 'lap.js', '/admin/admin.css': 'admin.css', '/admin/saira-500.woff2': 'saira-500.woff2', '/admin/saira-700.woff2': 'saira-700.woff2', '/stats/privacy': 'privacy.html', '/stats/privacy.js': 'privacy.js' };
 const body = (q, max) => new Promise((ok, no) => { let n = 0; const L = []; q.on('data', d => { n += d.length; if (n > max) { no(Object.assign(new Error('too large'), { code: 413 })); q.destroy(); } else L.push(d); }); q.on('end', () => ok(Buffer.concat(L).toString())); q.on('error', no); });
 const ours = q => { try { return new URL(q.headers.origin).host === q.headers.host; } catch { return false; } }, json = s => { try { return JSON.parse(s); } catch { return null; } };
 const flood = new Map(); setInterval(() => flood.clear(), 6e4).unref();
@@ -159,7 +159,7 @@ const web = http.createServer(async (q, r) => {
         return out(404, { error: 'Not found' });
       }
       if (p === '/stats/race/start') return out(...race.begin(racer, a));
-      if (p === '/stats/race/lap') return out(...race.lap(racer, a, json(await body(q, LAPMAX))));
+      if (p === '/stats/race/lap') { const at = Date.now(); return out(...race.lap(racer, a, json(await body(q, LAPMAX)), at)); }
       // a username stays with its laps and progress: this only signs the device out. Deleting a username is in the game
       if (p === '/stats/forget') {                                         // from the privacy page: delete what is known about this device, and stop counting it if asked
         const b = json(await body(q, 1000)); let n = 0; tx(() => { if (VID.test(b?.v)) { n = run('DELETE FROM visits WHERE v=?', b.v).changes; run('DELETE FROM events WHERE v=?', b.v); run('DELETE FROM players WHERE v=?', b.v); } n += run('DELETE FROM visits WHERE who=?', daily(a + String(q.headers['user-agent'] || ''))).changes; });
@@ -175,6 +175,7 @@ const web = http.createServer(async (q, r) => {
     }
     if (q.method === 'GET' && p === '/admin/data') return signed(q) ? out(200, { ...summary([1, 7, 30, 365].includes(+u.searchParams.get('days')) ? +u.searchParams.get('days') : 7), skipped: !!cookie(q, 'paphos_skip') }) : out(401, { error: 'Sign in' });
     if (q.method === 'GET' && p === '/admin/race') return signed(q) ? out(200, race.admin(+u.searchParams.get('event') || 0, u.searchParams.get('view') || 'board', u.searchParams.get('page') || 1, u.searchParams.get('find') || '')) : out(401, { error: 'Sign in' });
+    if (q.method === 'GET' && p === '/admin/race/trace') { if (!signed(q)) return out(401, { error: 'Sign in' }); const x = race.trace(+u.searchParams.get('id') || 0); return x ? out(200, x) : out(404, { error: 'This lap has no replay' }); }
     if (q.method === 'GET' && p === '/admin/player') { if (!signed(q)) return out(401, { error: 'Sign in' }); const x = player(+u.searchParams.get('no') || 0); return x ? out(200, x) : out(404, { error: 'Gone' }); }
     out(404, { error: 'Not found' });
   } catch (e) { if (!r.headersSent && !r.destroyed) out(e.code === 413 ? 413 : 500, { error: 'That did not work' }); if (e.code !== 413) console.log('error:', p, e.message); }

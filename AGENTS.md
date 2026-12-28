@@ -61,6 +61,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 | the guests who greet you | `cameos.js` |
 | the circuit, cars' numbers, tuning parts | `node test/race.mjs` in `server/`: no honest lap may get a flag |
 | usernames and saved games | `node test/accounts.mjs` and `node test/account-game.mjs` in `server/` |
+| recorded laps and their replay | `node test/race.mjs` and `node test/replay.mjs` in `server/` |
 | panels and start screen | `challenges.js`, `titles.js`, `phone.js` |
 | graphics settings on phones | `phoneslow.js` |
 | loading screen, pause menu | `menu.js`, `hero.js` |
@@ -95,6 +96,7 @@ Units are metres. x points east, z points south, y up. The front of a car points
 | `motion.js` | the motion of the menus, with the part "motion" at the end of `style.css` |
 | `event.js`, `track.js` | the event for the fastest lap: its board and sending laps; the line of the circuit, shared with the server |
 | `account.js` | usernames: the panel, sending the saved game to the server and putting two versions together |
+| `telemetry.js`, `replay.js` | the full trace of a lap, shared with the server, and playing one in the game: `/?replay=<number>`, for the owner only |
 | `news.js` | what is new on the start screen |
 | `art/` | scripts that painted textures and skies, run by hand |
 | `server/` | relay, compiled version, server scripts; see `server/README.md` |
@@ -145,6 +147,9 @@ Units are metres. x points east, z points south, y up. The front of a car points
 
 **The event for the fastest lap**
 - `server/stats/lapcheck.js` uses `track.js`, `achna.js`, `physics.js` and `tune.js` on the server, with empty stand-ins for `world.js` and `garage.js`. Don't let these four import anything else that needs a browser.
+- `lapcheck.js` also reads the traces with `telemetry.js`. New columns go at the end of `COLS`, or old laps can't be replayed any more.
+- Whatever the player's own game does at the line, the message about the new lap can arrive before the finished one. `crossed()` in `server/stats/race.js` sorts that out.
+- While a recorded lap is shown (`WATCH` in `main.js`) `tick()` runs `tickLap()` instead, and nothing is saved.
 - Nothing the game sends is trusted, and the repository is public: a check must not depend on something hidden in the page.
 
 **Saved games**
