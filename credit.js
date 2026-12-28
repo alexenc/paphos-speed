@@ -1,6 +1,6 @@
 // Who made the game, at the bottom of the start screen. An empty value leaves its part out; with both empty nothing shows.
 export const CREDIT = {
-  instagram: '',                                                          // the name alone, without @ or address
+  instagram: 'aphrodite_speed',                                           // the name alone, without @ or address
   mail: ''                                                                // for businesses that want a side quest of their own; without it the line points to Instagram
 };
 
