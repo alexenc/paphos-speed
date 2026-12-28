@@ -59,6 +59,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 | traffic and people | `flow.js` |
 | sounds | `sfx.js`, `sndothers.js`, `limit.js` |
 | panels and start screen | `challenges.js`, `titles.js`, `phone.js` |
+| graphics settings on phones | `phoneslow.js` |
 | loading screen, pause menu | `menu.js`, `hero.js` |
 | how menus open, close and highlight | `motion.js` |
 
@@ -97,6 +98,7 @@ Units are metres. x points east, z points south, y up. The front of a car points
 **Shaders**
 - Windows compiles big shaders very slowly: one wall shader once froze the start for half a minute. Call large functions once, not in several branches, use no screen derivatives inside branches, and time every large new shader on Windows.
 - three.js makes each shader for a certain number of lights and shadows. Switching a light on or off, or the shadows, means other shaders for everything in view, and the game stands still for up to half a minute. The lamp of a room is therefore made of the two headlight beams (`bulb` in `main.js`), and `quality()` gets the other shaders ready in the background before it changes over.
+- On phones shadows and picture effects are settled when the game loads (`fixed` in `main.js`) and never change while it runs: building every shader again right after Drive is more than a phone can take, and the browser may load the page again.
 - A scene with light of its own, like the workshop, needs shaders of its own: ask for them with `fitOut` in `main.js`.
 - An order for a shader stays in the browser until the next picture. While the page loads there is none, so call `flush()` on the WebGL context after ordering (`ahead` in `main.js`).
 - Such pauses show only on a first visit, because the browser keeps finished shaders. Test with a new browser profile.
