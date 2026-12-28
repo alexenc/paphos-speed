@@ -2,13 +2,15 @@
 // Internet addresses are used for a moment (place, limits, counting a player once a day) and never written down.
 //   node stats.mjs             serve
 //   node stats.mjs password    set the password of /admin (typed in, never shown)
+//   node stats.mjs unlock NAME a new password for a player who forgot theirs
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { randomBytes, createHash, createHmac, scryptSync, scrypt, timingSafeEqual } from 'node:crypto'; import { DatabaseSync } from 'node:sqlite'; import { Reader } from 'mmdb-lib';
-import { QUESTS } from './spots.js'; import { makeRace, COOKIE, LAPMAX } from './race.js';
+import { QUESTS } from './spots.js'; import { makeRace, COOKIE, LAPMAX } from './race.js'; import { makeAccounts, ACCOUNT, SAVEMAX } from './accounts.js';
 const DATA = path.resolve(process.env.DATA || 'data'), WEB = path.resolve(process.env.STATIC || 'admin'), GEO = process.env.GEO || 'geo', PORT = +process.env.PORT || 8080, ZONE = process.env.ZONE || 'UTC', CONTACT = process.env.CONTACT || '';
 const HOUR = 36e5, DAY = 864e5, KEEP = 365 * DAY, PASS = path.join(DATA, 'password'), LIVE = 75e3;
 fs.mkdirSync(DATA, { recursive: true });
 
 if (process.argv[2] === 'password') { await setPassword(); process.exit(); }
+if (process.argv[2] === 'unlock') { const a = makeAccounts(DATA, null), pw = await a.unlock(process.argv.slice(3).join(' ')); console.log(pw ? `The new password is ${pw}\nThe player can change it in the game. All their devices are signed out.` : 'Nobody has that username.'); a.close(); process.exit(pw ? 0 : 1); }
 async function setPassword() {
   const ask = q => new Promise(ok => { process.stdout.write(q); let s = ''; const i = process.stdin; i.setRawMode?.(true); i.setEncoding('utf8'); const f = d => { for (const c of d) { if (c === '\r' || c === '\n') { i.off('data', f); i.setRawMode?.(false); i.pause(); process.stdout.write('\n'); return ok(s); } if (c === '\x03') process.exit(1); s = c === '\x7f' || c === '\b' ? s.slice(0, -1) : s + c; } }; i.on('data', f); i.resume(); });
   const a = await ask('New password for /admin (at least 10 characters, nothing is shown while you type): '); if (a.length < 10) { console.log('Too short, nothing changed.'); process.exit(1); }
@@ -42,7 +44,7 @@ const open = () => all('SELECT code, title, players, max FROM live.rooms WHERE p
 const sweep = () => run('DELETE FROM live.rooms WHERE players=0 OR seen<?', Date.now() - FRESH); sweep(); setInterval(() => { try { sweep(); } catch (e) { console.log('sweep failed:', e.message); } }, SWEEP).unref();
 
 // ---------- where an address is, from files on this computer
-const race = makeRace(DATA);
+const race = makeRace(DATA), accounts = makeAccounts(DATA, race);
 const known = new Set(JSON.parse(fs.readFileSync(path.join(WEB, 'names.json'), 'utf8'))), files = {}; let geo = [];
 const loadGeo = () => { try { geo = fs.readdirSync(GEO).filter(f => f.endsWith('.mmdb')).map(f => new Reader(fs.readFileSync(path.join(GEO, f)))); } catch (e) { console.log('no location file:', e.code || e.message); } }; loadGeo();
 const place = ip => { for (const r of geo) { try { const g = r.get(ip); if (g) return [g.country_code || g.country?.iso_code || '', String(g.city?.names?.en || (typeof g.city === 'string' ? g.city : '')).slice(0, 60)]; } catch { } } return ['', '']; };
@@ -136,17 +138,32 @@ const web = http.createServer(async (q, r) => {
     }
     if (q.method === 'GET' && p === '/stats/rooms') return out(200, { rooms: open() });
     if (q.method === 'GET' && Object.hasOwn(OPEN, p)) return out(200, files[OPEN[p]], { 'Content-Type': TYPE[path.extname(OPEN[p])], ...(p.endsWith('woff2') ? { 'Cache-Control': 'public, max-age=604800' } : {}) });
-    const secure = `Path=/; Secure; HttpOnly; SameSite=Lax`, a = net(addr(q)), racer = cookie(q, COOKIE);
+    const secure = `Path=/; Secure; HttpOnly; SameSite=Lax`, a = net(addr(q)), token = cookie(q, ACCOUNT), me = accounts.who(token), racer = me ? me.racer : cookie(q, COOKIE), device = (k, v, age = 31536000) => `${k}=${v}; Max-Age=${age}; ${secure}`;     // with a username you are its player on every device
     if (q.method === 'GET' && p === '/stats/race') return race.look(a) ? out(200, race.state(racer, u.searchParams.get('page') || 1, u.searchParams.get('find') || '')) : out(429, { error: 'Too much' });                                             // the event and its board
+    if (q.method === 'GET' && p === '/stats/me') return race.look(a) ? me ? out(...accounts.me(me, a, +u.searchParams.get('rev'))) : out(200, { name: null }) : out(429, { error: 'Too much' });
     if (q.method === 'POST') {
       if (!ours(q)) return out(403, { error: 'Not from this site' }); const n = (flood.get(a) || 0) + 1; flood.set(a, n); if (n > 600) return out(429, { error: 'Too much' });
       if (p === '/stats/hit') { const b = json(await body(q, 8192)); if (!cookie(q, 'paphos_skip')) tx(() => hit(b, addr(q), String(q.headers['user-agent'] || ''))); r.writeHead(204, SAFE); return r.end(); }
-      if (p === '/stats/race/join') { const [c, x, id] = race.join(racer, a, json(await body(q, 1000))); return out(c, x, id ? { 'Set-Cookie': `${COOKIE}=${id}; Max-Age=31536000; ${secure}` } : {}); }
+      if (p === '/stats/race/join') {
+        const b = json(await body(q, 1000)); if (!accounts.mayUse(me, b?.name)) return out(409, { error: me ? `On the board you are ${me.name}.` : 'That name is somebody\'s username. If it is yours, sign in first.' });
+        const [c, x, id] = race.join(racer, a, me ? { name: me.name } : b); if (id && me) accounts.bind(me.no, id); return out(c, x, id && !me ? { 'Set-Cookie': device(COOKIE, id) } : {});
+      }
+      if (p === '/stats/me/claim') { const [c, x, t] = await accounts.claim(me ? '' : racer, a, json(await body(q, SAVEMAX + 2000))); return out(c, x, t ? { 'Set-Cookie': [device(ACCOUNT, t), device(COOKIE, '', 0)] } : {}); }
+      if (p === '/stats/me/enter') { const [c, x, t] = await accounts.enter(a, json(await body(q, 2000))); return out(c, x, t ? { 'Set-Cookie': device(ACCOUNT, t) } : {}); }
+      if (p === '/stats/me/leave') { if (token) accounts.leave(token); return out(200, { ok: 1 }, { 'Set-Cookie': device(ACCOUNT, '', 0) }); }
+      if (p.startsWith('/stats/me/')) {
+        if (!me) return out(401, { error: 'Sign in' }); const b = json(await body(q, p === '/stats/me/save' ? SAVEMAX + 2000 : 2000));
+        if (p === '/stats/me/save') return out(...accounts.keep(accounts.who(token) || me, b));
+        if (p === '/stats/me/password') { const [c, x, t] = await accounts.change(me, a, b); return out(c, x, t ? { 'Set-Cookie': device(ACCOUNT, t) } : {}); }
+        if (p === '/stats/me/delete') { const [c, x] = await accounts.remove(me, a, b); return out(c, x, c === 200 ? { 'Set-Cookie': device(ACCOUNT, '', 0) } : {}); }
+        return out(404, { error: 'Not found' });
+      }
       if (p === '/stats/race/start') return out(...race.begin(racer, a));
       if (p === '/stats/race/lap') return out(...race.lap(racer, a, json(await body(q, LAPMAX))));
+      // a username stays with its laps and progress: this only signs the device out. Deleting a username is in the game
       if (p === '/stats/forget') {                                         // from the privacy page: delete what is known about this device, and stop counting it if asked
         const b = json(await body(q, 1000)); let n = 0; tx(() => { if (VID.test(b?.v)) { n = run('DELETE FROM visits WHERE v=?', b.v).changes; run('DELETE FROM events WHERE v=?', b.v); run('DELETE FROM players WHERE v=?', b.v); } n += run('DELETE FROM visits WHERE who=?', daily(a + String(q.headers['user-agent'] || ''))).changes; });
-        n += race.forget(racer); return out(200, { deleted: Number(n) }, { 'Set-Cookie': [`${COOKIE}=; Max-Age=0; ${secure}`, ...(b?.stop ? [`paphos_skip=1; Max-Age=31536000; ${secure}`] : [])] });
+        if (!me) n += race.forget(racer); return out(200, { deleted: Number(n) }, { 'Set-Cookie': [device(COOKIE, '', 0), ...(me ? [device(ACCOUNT, '', 0)] : []), ...(b?.stop ? [`paphos_skip=1; Max-Age=31536000; ${secure}`] : [])] });
       }
       if (p === '/stats/count') return out(200, { ok: 1 }, { 'Set-Cookie': `paphos_skip=; Max-Age=0; ${secure}` });               // the player changed their mind and may be counted again
       if (p === '/admin/login') { const b = json(await body(q, 1000)), [c, x] = await login(q, b?.password ?? ''); return c === 200 ? out(200, { ok: 1 }, { 'Set-Cookie': `paphos_admin=${x}; Max-Age=2592000; ${secure}` }) : out(c, { error: x }); }
@@ -163,4 +180,4 @@ const web = http.createServer(async (q, r) => {
   } catch (e) { if (!r.headersSent && !r.destroyed) out(e.code === 413 ? 413 : 500, { error: 'That did not work' }); if (e.code !== 413) console.log('error:', p, e.message); }
 });
 web.listen(PORT, () => console.log(`ready, ${known.size} places, ${geo.length} location files${stamp() ? '' : ', no password set yet'}`));
-for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { web.close(); try { db.close(); race.close(); } catch { } process.exit(0); });
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { web.close(); try { db.close(); race.close(); accounts.close(); } catch { } process.exit(0); });

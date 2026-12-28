@@ -89,5 +89,6 @@ CREATE INDEX IF NOT EXISTS lap_event ON laps(event, racer, ms); CREATE INDEX IF 
   // a copy of the laps once a day, on the same disk, as the statistics have in backup.db. An empty file never takes the place of a copy with laps
   const copy = path.join(dir, 'race-backup.db'), backup = () => { if (!one('SELECT id FROM laps LIMIT 1') || fs.existsSync(copy) && Date.now() - fs.statSync(copy).mtimeMs < DAY) return; fs.rmSync(copy + '.new', { force: true }); db.exec(`VACUUM INTO '${(copy + '.new').replaceAll("'", "''")}'`); fs.renameSync(copy + '.new', copy); }, daily = () => { for (const f of [tidy, backup]) try { f(); } catch (e) { console.log('race: daily work failed:', e.message); } };
   daily(); setInterval(daily, HOUR).unref();
-  return { state, look, join, begin, lap, forget, admin, change, close: () => db.close() };
+  const knows = id => !!who(id);
+  return { state, look, knows, join, begin, lap, forget, admin, change, close: () => db.close() };
 }

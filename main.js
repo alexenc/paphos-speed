@@ -37,7 +37,7 @@ import { feelCar, feelCam, shutter } from './feel.js';
 import { FILTERS, setFilter } from './filters.js';
 import { makeQuests } from './cameos.js';
 import { makeMulti } from './multi.js';
-import { makeMenu } from './menu.js'; import { makeEvent } from './event.js';
+import { makeMenu } from './menu.js'; import { makeEvent } from './event.js'; import { ready, makeAccount } from './account.js';
 import { showCredit } from './credit.js';
 import { arrive, pop, glide, beat } from './motion.js';
 import { makeBall } from './ball.js';
@@ -51,8 +51,9 @@ import { ROOM as MARKET } from './market.js';
 
 const $ = i => document.getElementById(i), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, isTouch = matchMedia('(pointer: coarse)').matches;
-const KEY = 'paphos-speed-1', save = Object.assign({ time: 'day', q: 'auto', foot: '3', traffic: 18, vol: .6, best: {}, km: 0, secs: 0, top: 0, zones: {}, earned: 0, orders: 0, car: 'sti', manual: false, rush: !calm }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
+await ready;                                                              // somebody with a username may have played on another device: account.js has then put the newer game in place
+let account = null; const KEY = 'paphos-speed-1', save = Object.assign({ time: 'day', q: 'auto', foot: '3', traffic: 18, vol: .6, best: {}, km: 0, secs: 0, top: 0, zones: {}, earned: 0, orders: 0, car: 'sti', manual: false, rush: !calm }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
+const store = () => { if (account?.hold) return; account?.touch(); try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 
 // Phones close a page that takes too much memory, without telling it, and Safari loads it again from the start. So the game writes down how far it got;
 // when the last visit ended like that, this one starts with the light settings and says so.
@@ -643,7 +644,8 @@ showCredit($('title').firstElementChild);
 // the games anybody can join and what is new, beside the start button while the city loads. A game picked too early is joined as soon as the city stands
 // the event for the fastest lap. From the start screen its button begins the game first
 let andThen = null; const event = makeEvent({ save, store, toast, names: k => RIDES[k]?.short || 'Another car', tune: c => packAll(c.tuned || tuner.of(c)), openP: () => openP, openPanel, closeP, drive: toTrack, start: f => { if (mode !== 'title') return f(); if ($('start').disabled) { andThen = f; $('loadMsg').textContent = 'The event opens as soon as the city is ready.'; } else { $('start').click(); f(); } } });
+account = makeAccount({ save, store, toast, openPanel, closeP, event: () => event.look(), changed: () => { const c = cars.find(q => q.own); if (c?.model && !tuner?.on) tuner?.wear(c); } });
 const menu = makeMenu({ save, store, playing: () => mode !== 'title', inLobby: () => openP === 'netP' && !multi.on, go: r => { if (mode !== 'title') multi.go(false, r); else if (!$('start').disabled) $('start').click(); } });
 boot().then(() => { if (menu.wish || andThen) $('start').click(); andThen?.(); }).catch(e => { console.error(e); loading.done(); $('start').textContent = 'The game could not load'; $('loadMsg').textContent = /WebGL/i.test(e.message) ? 'This browser has 3D graphics (WebGL) turned off.' : `Reload the page to try again. (${e.message})`; });
-export const game = { event, get circuit() { return circuit; }, toTrack, gridPlace, W, scene, cam, renderer, cars, traffic, people, look, keys, inp, tick, render, hud, jump, press, startChal, CH, chRoute, setTime, setGuide, clearGuide, useAction, camera, save, lifeStats, get signs() { return signs; }, lean, get me() { return me; }, get foot() { return foot; }, get chal() { return chal; }, get job() { return job; }, get shop() { return shop; }, get quest() { return quest; }, get openP() { return openP; }, get emotes() { return emotes; }, get camMode() { return camMode; }, get driver() { return cars.find(c => c.own)?.model.driver; }, setRide, closeP, get tuner() { return tuner; }, get closet() { return closet; }, get hero() { return hero; }, get guide() { return guide; }, get multi() { return multi; }, get ball() { return ball; }, get paint() { return paint; }, toField, get radar() { return radar; }, antilag, drift, get inside() { return inside; }, get seat() { return foot?.ride ? seat : null; }, snd, stop() { window.requestAnimationFrame = () => 0; } };
+export const game = { event, account, get circuit() { return circuit; }, toTrack, gridPlace, W, scene, cam, renderer, cars, traffic, people, look, keys, inp, tick, render, hud, jump, press, startChal, CH, chRoute, setTime, setGuide, clearGuide, useAction, camera, save, lifeStats, get signs() { return signs; }, lean, get me() { return me; }, get foot() { return foot; }, get chal() { return chal; }, get job() { return job; }, get shop() { return shop; }, get quest() { return quest; }, get openP() { return openP; }, get emotes() { return emotes; }, get camMode() { return camMode; }, get driver() { return cars.find(c => c.own)?.model.driver; }, setRide, closeP, get tuner() { return tuner; }, get closet() { return closet; }, get hero() { return hero; }, get guide() { return guide; }, get multi() { return multi; }, get ball() { return ball; }, get paint() { return paint; }, toField, get radar() { return radar; }, antilag, drift, get inside() { return inside; }, get seat() { return foot?.ride ? seat : null; }, snd, stop() { window.requestAnimationFrame = () => 0; } };
 if (location.hostname === 'localhost') window.game = game;
