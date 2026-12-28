@@ -1,7 +1,7 @@
 // The event for the fastest lap on the circuit: it runs for some days, everybody can take part with any car, and every lap counts at once.
 // lapcheck.js looks at each lap. What does not fit is written beside it for /admin, where a lap can be taken off the board and put back. Nobody has to approve anything.
 // A file of its own, race.db: names of players never get into the visitor statistics. No internet addresses are written down.
-import path from 'node:path'; import { randomBytes, createHash } from 'node:crypto'; import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs'; import path from 'node:path'; import { randomBytes, createHash } from 'node:crypto'; import { DatabaseSync } from 'node:sqlite';
 import { read, check, partsOf } from './lapcheck.js';
 const HOUR = 36e5, DAY = 864e5, SHOW = 14 * DAY, TOP = 20, ROWS = 25, ID = /^[0-9a-f]{32}$/;
 export const COOKIE = 'paphos_racer', LAPMAX = 65536;                       // the longest message with a lap, in bytes
@@ -48,7 +48,7 @@ CREATE INDEX IF NOT EXISTS lap_event ON laps(event, racer, ms); CREATE INDEX IF 
   function begin(id, net) { const r = who(id); if (!r) return [401, { error: 'Join first' }]; if (!allow('line ' + r.no, 200, HOUR) || !allow('line ' + net, 2000, HOUR)) return [429, { error: 'Too many laps' }]; begun.set(r.no, Date.now()); return [200, { ok: 1 }]; }
   function lap(id, net, b) {
     const now = Date.now(), r = who(id); if (!r) return [401, { error: 'Join first' }]; if (!allow('lap ' + r.no, 100, HOUR) || !allow('lap ' + net, 1000, HOUR)) return [429, { error: 'Too many laps' }];
-    const l = read(b), e = current(now); if (!l) return [400, { error: 'That is not a lap' }]; if (!e || now < e.start || now > e.stop) return [410, { error: 'No event is running' }];
+    const l = read(b), e = current(now); if (!l) return [400, { error: 'That is not a lap' }]; if (!e || now < e.start || now >= e.stop) return [410, { error: 'No event is running' }];
     const t = begun.get(r.no); begun.delete(r.no); const flags = check(l, t === undefined ? null : now - t), sum = createHash('sha256').update(JSON.stringify(b.w)).digest('hex').slice(0, 24), old = one('SELECT racer FROM laps WHERE event=? AND sum=? LIMIT 1', e.id, sum); if (old) flags.push(old.racer === r.no ? 'The same recording was sent before' : `The same recording as player ${old.racer}`);
     const was = mine(e, r), better = !r.blocked && (!was.ms || l.ms < was.ms), put = run('INSERT INTO laps(event,racer,ms,car,parts,at,flags,sum) VALUES(?,?,?,?,?,?,?,?)', e.id, r.no, l.ms, l.k, partsOf(l.k, l.t), now, flags.join('\n'), sum);
     run('DELETE FROM laps WHERE event=? AND racer=? AND gone=0 AND id NOT IN (SELECT id FROM laps WHERE event=? AND racer=? AND gone=0 ORDER BY ms, id LIMIT 20)', e.id, r.no, e.id, r.no);     // twenty are enough to fall back to
@@ -85,6 +85,9 @@ CREATE INDEX IF NOT EXISTS lap_event ON laps(event, racer, ms); CREATE INDEX IF 
     return [200, { ok: 1 }];
   }
   // players without a lap are forgotten after a month
-  const tidy = () => run('DELETE FROM racers WHERE at<? AND blocked=0 AND no NOT IN (SELECT racer FROM laps)', Date.now() - 30 * DAY); tidy(); setInterval(() => { try { tidy(); } catch (e) { console.log('race tidy failed:', e.message); } }, HOUR).unref();
+  const tidy = () => run('DELETE FROM racers WHERE at<? AND blocked=0 AND no NOT IN (SELECT racer FROM laps)', Date.now() - 30 * DAY);
+  // a copy of the laps once a day, on the same disk, as the statistics have in backup.db. An empty file never takes the place of a copy with laps
+  const copy = path.join(dir, 'race-backup.db'), backup = () => { if (!one('SELECT id FROM laps LIMIT 1') || fs.existsSync(copy) && Date.now() - fs.statSync(copy).mtimeMs < DAY) return; fs.rmSync(copy + '.new', { force: true }); db.exec(`VACUUM INTO '${(copy + '.new').replaceAll("'", "''")}'`); fs.renameSync(copy + '.new', copy); }, daily = () => { for (const f of [tidy, backup]) try { f(); } catch (e) { console.log('race: daily work failed:', e.message); } };
+  daily(); setInterval(daily, HOUR).unref();
   return { state, look, join, begin, lap, forget, admin, change, close: () => db.close() };
 }

@@ -15,6 +15,6 @@ Check afterwards: open the game from a phone and see that /admin shows the right
 
 ## Good to know
 
-- The data is one SQLite file in the volume `paphos-stats_data`, with a copy made daily (`backup.db`, on the same disk).
+- The data is one SQLite file in the volume `paphos-stats_data`, with a copy made daily (`backup.db`, on the same disk). The event's players and laps are in `race.db` beside it, with a daily copy of their own (`race-backup.db`).
 - A new quest needs a line in `stats/spots.js`. A business counts when it has a shop sign in `places.json` or a line there.
 - Tests: `node test/stats.mjs` (seconds) and `node test/visits.mjs` (the whole game in a browser).
