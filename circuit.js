@@ -6,6 +6,7 @@ import { buildEntrance, ARCH } from './entrance.js';
 import { NAME, WIDTH, SECTORS, LANES, ACCESS } from './achna.js';
 import { C, HALF, OUT, trace, locate, near } from './track.js';
 import { recorder } from './telemetry.js';
+import { compact } from './cells.js';
 
 const TRACE = 20, TRAIL = .2;                                              // TRACE: metres between two noted times of a lap. TRAIL: seconds between two noted places, for the event (event.js)
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -83,7 +84,7 @@ export function buildCircuit(scene) {
   if (tower) { const y = put(solid, tower.x, tower.z, tower.ry); block(tower.x, tower.z, tower.ry, 6.4, 1); for (const x of [-2.7, 2.7]) y(box(.28, 8.6, .28), '#5c636c', at(x, 4, -.3)); y(box(6.5, 5.1, .4), '#12151b', at(0, 6, 0)); const { g, t } = canvas(640, 480); C.led = { g, t }; const m = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 4.65), new THREE.MeshBasicMaterial({ map: t })); m.applyMatrix4(new THREE.Matrix4().makeRotationY(tower.ry).setPosition(tower.x, groundH(tower.x, tower.z) + 6, tower.z).multiply(at(0, 0, .23))); scene.add(m); }
   // floodlights: masts around the outside, with real light on the ground at night
   for (let i = 0; i < 26; i++) { const p = C.at(Math.round(N * (i + .25) / 26)); for (const s of [1, -1]) { const [x, z] = spot(p, s * (HALF + 4.2)); if (!free(x, z, 3.6)) continue; const ry = Math.atan2(p.x - x, p.z - z), y = put(solid, x, z, ry); y(new THREE.CylinderGeometry(.09, .15, 11, 8), '#8b929a', at(0, 5, 0)); y(box(1.9, .5, .25), '#3d434c', at(0, 10.4, .15)); for (const k of [-.6, 0, .6]) y(box(.5, .36, .06), '#fbf6e2', at(k, 10.4, .3)); hashWall([x - .15, z], [x + .15, z]); (W.lamps2 ||= []).push([x + (p.x - x) * .45, z + (p.z - z) * .45, 0]); break; } }
-  const m = new THREE.Mesh(merge(solid), new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = m.receiveShadow = true; scene.add(m); C.built = m;
+  const m = new THREE.Mesh(merge(solid), new THREE.MeshLambertMaterial({ vertexColors: true })); m.castShadow = m.receiveShadow = true; if (W.phone) compact(m); scene.add(m); C.built = m;
 }
 
 // ---------- timing

@@ -49,7 +49,8 @@ export class Wall {
   put(a, b, c, w) { const n = this.nt++; if (n >= this.capT) { const k = this.capT = this.capT * GROW | 0; this.w = grow(this.w, k); this.x = grow(this.x, k * 3); } const o = n * 3; this.x[o] = a; this.x[o + 1] = b; this.x[o + 2] = c; this.w[n] = w; }
   tri(a, b, c, k) { this.put(a, b, c, this.cell(a, b, c, c) << 4 | this.hole << 3 | k); }
   quad(a, b, c, d) {
-    let k = NC - 1; if (this.n - a <= 64 && b === a + 1 && c === a + 2 && d === a + 3) { const R = this.ring, A = (a & 63) * 3, B = (b & 63) * 3, C = (c & 63) * 3, s = Math.min((R[A] - R[B]) ** 2 + (R[A + 1] - R[B + 1]) ** 2 + (R[A + 2] - R[B + 2]) ** 2, (R[C] - R[B]) ** 2 + (R[C + 1] - R[B + 1]) ** 2 + (R[C + 2] - R[B + 2]) ** 2); for (k = 0; k < NC - 1 && s > STEP[k] * STEP[k]; k++); }
+    let k = NC - 1; if (this.n - a <= 64 && b === a + 1 && c === a + 2 && d === a + 3) { const R = this.ring, A = (a & 63) * 3, B = (b & 63) * 3, C = (c & 63) * 3, e = (R[A] - R[B]) ** 2 + (R[A + 1] - R[B + 1]) ** 2 + (R[A + 2] - R[B + 2]) ** 2, f = (R[C] - R[B]) ** 2 + (R[C + 1] - R[B + 1]) ** 2 + (R[C + 2] - R[B + 2]) ** 2, s = Math.min(e, f); for (k = 0; k < NC - 1 && s > STEP[k] * STEP[k]; k++);
+      if (k < CITY.least && (k < 3 || Math.max(e, f) < 5) && !this.hole && this.n - a === 4) { this.n = a; return; } }                                          // a phone leaves the thinnest parts out
     const w = this.cell(a, b, c, d) << 4 | this.hole << 3 | k; this.put(a, b, c, w); this.put(a, c, d, w);
   }
   mesh() { return CITY.add(this); }
@@ -86,7 +87,7 @@ export class Cells extends THREE.Mesh {
 }
 
 // ---------- the facades, gathered into meshes of at most a million corners
-export const CITY = { whole: true, on: [], mats: null, gl: null, scene: null, nv: 0, ni: 0, rows: [[], []], own: [[], []], far: [[], []], box: [[], []], MV: 1 << 20, MI: 5 << 20,
+export const CITY = { whole: true, least: 0, on: [], mats: null, gl: null, scene: null, nv: 0, ni: 0, rows: [[], []], own: [[], []], far: [[], []], box: [[], []], MV: 1 << 20, MI: 5 << 20,
   // gathering (begin, add, flush, end) needs nothing of the page: town.js does it on another core, takes what `show` and `records` would get, and the page calls them
   fit(renderer, scene, solid, cut) { this.r = renderer; this.gl = renderer.getContext(); this.scene = scene; this.mats = [solid, cut]; },
   begin() { this.P = new Int16Array(this.MV * 4); this.M = new Int8Array(this.MV * 4); this.U = new Float32Array(this.MV * 2); this.X = new Uint32Array(this.MI); this.nv = this.ni = 0; },
@@ -151,6 +152,18 @@ export function gather(scene, pickable, now = false, size = 330) {
     }
     const g = new THREE.BufferGeometry(); if (now) CITY.r.resetState(); for (const k in A) { g.setAttribute(k, now ? sent(A[k]) : A[k]); A[k].onUpload(FREE); } const ix = new THREE.BufferAttribute(X, 1); if (now) { g.index = sent(ix, true); CITY.r.resetState(); } else { g.setIndex(ix); ix.onUpload(FREE); } const m = new Cells(g, unbatch(L[0].material)); m.customDepthMaterial = plainDepth; m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.renderOrder = L[0].renderOrder; m.list(rows, []); scene.add(m); CITY.on.push(m);
   } return gone;
+}
+// For phones: a big model that never moves, with every corner kept once and in small numbers, sent to the graphics card at once and then forgotten. Half to a third of the memory there, and none here
+export function compact(m) {
+  const g = m.geometry, A = g.attributes, P = A.position.array, N = A.normal.array, C = A.color?.array, n = A.position.count; if (g.index || !P || !N || Object.keys(A).length > (C ? 3 : 2)) return; g.computeBoundingSphere();
+  const p = new Float32Array(n * 3), q = new Int8Array(n * 4), c = C && new Uint8Array(n * 4), X = new Uint32Array(n), F = new Float32Array(3), I = new Int32Array(F.buffer), size = 1 << Math.ceil(Math.log2(n * 1.6)), H = new Int32Array(size).fill(-1); let k = 0;
+  for (let i = 0, o = 0; i < n; i++, o += 3) {
+    F[0] = P[o]; F[1] = P[o + 1]; F[2] = P[o + 2]; const a = Math.round(N[o] * 127), b = Math.round(N[o + 1] * 127), d = Math.round(N[o + 2] * 127), r = C ? Math.min(255, Math.round(C[o] * 255)) : 0, s = C ? Math.min(255, Math.round(C[o + 1] * 255)) : 0, t = C ? Math.min(255, Math.round(C[o + 2] * 255)) : 0;
+    let h = Math.imul(I[0], 0x9E3779B1) ^ Math.imul(I[1], 0x85EBCA6B) ^ Math.imul(I[2], 0xC2B2AE35) ^ Math.imul(a + 128 | b + 128 << 8 | d + 128 << 16, 0x27D4EB2F) ^ Math.imul(r | s << 8 | t << 16, 0x165667B1); h = (h ^ h >>> 15) & size - 1;
+    for (let j; (j = H[h]) >= 0; h = h + 1 & size - 1) if (p[j * 3] === F[0] && p[j * 3 + 1] === F[1] && p[j * 3 + 2] === F[2] && q[j * 4] === a && q[j * 4 + 1] === b && q[j * 4 + 2] === d && (!c || c[j * 4] === r && c[j * 4 + 1] === s && c[j * 4 + 2] === t)) break;
+    if (H[h] < 0) { H[h] = k; p.set(F, k * 3); q[k * 4] = a; q[k * 4 + 1] = b; q[k * 4 + 2] = d; if (c) { c[k * 4] = r; c[k * 4 + 1] = s; c[k * 4 + 2] = t; c[k * 4 + 3] = 255; } k++; } X[i] = H[h];
+  }
+  const s = new THREE.BufferGeometry(); s.boundingSphere = g.boundingSphere; CITY.r.resetState(); s.setAttribute('position', sent(new THREE.BufferAttribute(p.subarray(0, k * 3), 3))); s.setAttribute('normal', sent(new THREE.BufferAttribute(q.subarray(0, k * 4), 4, true))); if (c) s.setAttribute('color', sent(new THREE.BufferAttribute(c.subarray(0, k * 4), 4, true))); s.index = sent(new THREE.BufferAttribute(X, 1), true); CITY.r.resetState(); g.dispose(); m.geometry = s;
 }
 // what gather() will make of a mesh, as far as its shader is concerned: main.js asks for the shader long before
 export const later = m => Object.create(m, { material: { value: unbatch(m.material) }, isBatchedMesh: { value: true }, _colorsTexture: { value: null }, customDepthMaterial: { value: plainDepth } });

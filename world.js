@@ -198,7 +198,7 @@ export function buildGround(scene) {
     c.strokeStyle = 'rgba(222,202,158,.8)'; c.lineWidth = 9; for (const l of W.coast) { c.beginPath(); l.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.stroke(); }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return drop(t, cv);
   };
-  const tex = paint(W.phone ? 1024 : 2048, gx0, gz0, (nx - 1) * G, (nz - 1) * G), D0 = [-686 - 1650, 1154 - 2050], DS = 3700, tex2 = paint(W.lite ? 1024 : W.phone ? 2048 : 4096, D0[0], D0[1], DS, DS, true), D1 = [3130, -2500], DT = 800, tex3 = paint(W.phone ? 512 : 1024, D1[0], D1[1], DT, DT, true);
+  const tex = paint(W.lite ? 512 : W.phone ? 1024 : 2048, gx0, gz0, (nx - 1) * G, (nz - 1) * G), D0 = [-686 - 1650, 1154 - 2050], DS = 3700, tex2 = paint(W.lite ? 1024 : W.phone ? 2048 : 4096, D0[0], D0[1], DS, DS, true), D1 = [3130, -2500], DT = 800, tex3 = paint(W.phone ? 512 : 1024, D1[0], D1[1], DT, DT, true);
   const P = [], U = [], N = [], I = [];
   const vert = (x, z) => { const e = 8, dx = groundH(x + e, z) - groundH(x - e, z), dz = groundH(x, z + e) - groundH(x, z - e), l = Math.hypot(dx, 2 * e, dz); P.push(x, groundH(x, z), z); N.push(-dx / l, 2 * e / l, -dz / l); U.push((x - gx0) / ((nx - 1) * G), (z - gz0) / ((nz - 1) * G)); return P.length / 3 - 1; };
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) vert(gx0 + i * G, gz0 + j * G);

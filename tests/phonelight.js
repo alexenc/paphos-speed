@@ -1,0 +1,14 @@
+// Which phones get the light city, decided before anything is built; how much smaller it is; and what the game remembers when the phone closed it. node tests/phonelight.js [port]
+const {chromium}=require('playwright'),P=process.argv[2]||8123;let bad=0;const ok=(t,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',t,x)};
+const IP='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-proxy-server']});
+const open=async({w=393,h=852,mem,ua,q,run,phone=true})=>{const c=await b.newContext({viewport:{width:w,height:h},screen:{width:w,height:h},isMobile:phone,hasTouch:phone,...(ua?{userAgent:ua}:{})}),g=await c.newPage();g.on('pageerror',e=>ok('no error',false,e.stack.slice(0,300)));
+await c.route(/cdn\.jsdelivr\.net/,r=>r.fulfill({path:'node_modules/three/build/three.module.js',contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));await c.route(/fonts\.g/,r=>r.abort());
+await g.addInitScript(([mem,q,run])=>{Object.defineProperty(navigator,'deviceMemory',{get:()=>mem});if(q)localStorage['paphos-speed-1']??=JSON.stringify({q});if(run)localStorage['paphos-run']??=JSON.stringify(run)},[mem,q,run]);
+await g.goto(`http://localhost:${P}/`);await g.waitForFunction('window.game',null,{timeout:60000});return g};
+const lite=async(t,o,want)=>{const g=await open(o),r=await g.evaluate(()=>[!!game.W.lite,game.fell]);ok(t,r[0]===want,r[0]?'light':'normal');await g.context().close();return r[1]};
+await Promise.all([lite('Android, 4 GB',{mem:4},true),lite('Android, 8 GB',{mem:8},false),lite('iPhone SE',{w:375,h:667,ua:IP},true)]);
+await Promise.all([lite('iPhone 11',{w:414,h:896,ua:IP},true),lite('iPhone 15',{ua:IP},false),lite('weak, but High was chosen',{mem:4,q:'high'},false),lite('a computer with 4 GB',{w:1280,h:720,mem:4,phone:false},false)]);
+const f=await lite('closed right after Drive: light from now on',{mem:8,run:{at:'starting',open:null}},true);ok('and the step is kept for the statistics',JSON.stringify(f)==='["starting","closed","",0]',JSON.stringify(f));
+const size=async mem=>{const g=await open({mem});await g.waitForFunction('!document.getElementById("start").disabled',null,{timeout:90000});const n=await g.evaluate(async()=>{const {CITY}=await import('./cells.js'),S=new Set;let n=0;for(const {geometry:G} of CITY.on)if(G.attributes.aP&&!S.has(G)){S.add(G);n+=G.attributes.aP.count}return n/1e6});await g.context().close();return n};
+const [n,l]=await Promise.all([size(8),size(4)]);ok('the light city is smaller',l<n*.9,`${n.toFixed(2)} million corners, light ${l.toFixed(2)}`);await b.close();process.exit(bad?1:0)})().catch(e=>{console.log(e);process.exit(1)});
