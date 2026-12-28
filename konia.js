@@ -1,6 +1,6 @@
 // Konia, modelled after street pictures: the church of Agios Iakovos, the car park behind it, the paved junction,
 // and the restaurants after it: the Mansion of Stavroula, the white corner house opposite and O Firis.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, rnd, groundH, hashWall, cut, offRoad, Near } from './world.js';
 import { mergeUV } from './district.js';
 import { plantGeo, foliage, fit } from './trees.js';
@@ -31,7 +31,7 @@ export function konia({ Q, kit }) {
 
 const tree = (x, z, k = 1) => W.trees.push([Math.round(x * 10), Math.round(z * 10), k]);
 // plants with real leaves, drawn round the player like the other trees: [x, z, size, height above the ground, kind, spread]
-const GREEN = [], GLASS = []; export const plant = (x, z, s, y = 0, k = 'bush', w = 1) => GREEN.push([x, z, s, y, k, w]);
+const GREEN = W.green = [], GLASS = W.glass = []; export const plant = (x, z, s, y = 0, k = 'bush', w = 1) => GREEN.push([x, z, s, y, k, w]);
 export function greenery(scene) {
   if (GLASS.length) { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(GLASS, 3)); g.computeVertexNormals(); const m = new T3.Mesh(g, new T3.MeshLambertMaterial({ color: '#dfeaee', transparent: true, opacity: .3, side: T3.DoubleSide, depthWrite: false })); m.renderOrder = 4; scene.add(m); }
   const T = { bush: ['#ffffff', 'shrub'], hedge: ['#e4efdc', 'shrub'], russet: ['#ff9a5c', 'street'], pine2: ['#a9bf95', 'shrub'], straw: ['#ffd98a', 'shrub'], pine: ['#c9d8bd', 'pine'] };

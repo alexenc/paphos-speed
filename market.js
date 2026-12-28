@@ -15,7 +15,7 @@ export function can(s = 1) {
   const g = merge(L); g.scale(s, s, s); return g;
 }
 
-const tex = (w, h, f, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
+const tex = (w, h, f, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', { willReadFrequently: true }), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
 export function buildMarket(scene) {
   const root = new THREE.Group(), S = [], { w: W, d: D, h: H } = ROOM; root.position.set(ROOM.x, ROOM.y, ROOM.z);
   const box = (w, h, d, c, x, y, z, rx = 0, ry = 0, rz = 0, lit) => S.push([new THREE.BoxGeometry(w, h, d), c, at(x, y, z, rx, ry, rz), lit]), add = (g, c, x, y, z, rx = 0, ry = 0, rz = 0) => S.push([g, c, at(x, y, z, rx, ry, rz)]);

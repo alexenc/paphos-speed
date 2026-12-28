@@ -1,6 +1,6 @@
 // Neapolis University Pafos and its neighbours, modelled from photographs: the white and peach wings round the pool court,
 // the timber porch on Danais Avenue, the grey shingled spire, and the hotel, tavern and bars next door.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, rnd, groundH, nearRoad, hashWall, hitWalls, inPoly } from './world.js';
 import { C, inset, ccw } from './kit.js';
 import { lawn, ell, M4, palm, cyp, boug, fronts } from './custom.js';

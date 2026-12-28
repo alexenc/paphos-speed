@@ -1,6 +1,6 @@
 // Landmarks modelled one by one: Kings Avenue Mall, Amavi, the Roman Hotel, the two stone churches,
 // the harbour warehouses and Lidas Street. Also the extras that make a hotel recognisable: roof letters, pergolas, penthouses.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, rnd, groundH, nearRoad, hashWall, hitWalls, ring, isLand } from './world.js';
 import { Kit, C, inset, ccw, area, fillet } from './kit.js';
 import { antasia, sohoResort } from './coast.js';

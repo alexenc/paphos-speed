@@ -33,9 +33,9 @@ export function makeMulti(G) {
   const R = new Map(), bodies = [], walkers = [], riders = new Map(), M = { get on() { return !!net; }, get friends() { return !!net && R.size > 0; }, get puppet() { return !!net && !host; }, cars: () => bodies, walkers: () => walkers, get remotes() { return R; }, get host() { return host; }, get race() { return race; }, get ghosts() { return !!net && race?.ph === 1 && !race.z && !!mine && !mine.out; }, get net() { return net; } };
 
   // ---------- the other players' cars and people
-  const cap = document.createElement('canvas').getContext('2d');
+  const cap = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   function tag(name, color) {
-    const c = document.createElement('canvas'), g = c.getContext('2d'), f = '700 40px Saira, Arial'; cap.font = f; const w = Math.ceil(cap.measureText(name).width) + 44; c.width = w; c.height = 64; g.fillStyle = '#151c2be0'; g.beginPath(); g.roundRect(0, 0, w, 58, 14); g.fill(); g.fillStyle = color; g.fillRect(14, 50, w - 28, 5); g.font = f; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, 27);
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), f = '700 40px Saira, Arial'; cap.font = f; const w = Math.ceil(cap.measureText(name).width) + 44; c.width = w; c.height = 64; g.fillStyle = '#151c2be0'; g.beginPath(); g.roundRect(0, 0, w, 58, 14); g.fill(); g.fillStyle = color; g.fillRect(14, 50, w - 28, 5); g.font = f; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, 27);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, depthWrite: false, depthTest: false, fog: false, toneMapped: false, transparent: true })); s.scale.set(.042 * w / 64, .042, 1); s.center.set(.5, 0); s.renderOrder = 50; return s;
   }
   function detailed(kind, tint, hero) {                                         // a copy of the player's own model: same shapes, own paint, wheels and lights

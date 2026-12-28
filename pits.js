@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { W, groundH, hashWall } from './world.js';
 import { merge, at } from './cars.js';
+import { still } from './lean.js';
 export const NAME = 'Petra Tuning';
 // x, z: the middle of the forecourt, 4.5 m from the kerb. n: the way to the road
 export const PITS = [
@@ -26,7 +27,7 @@ export const nearestPit = (x, z) => PITS.reduce((a, p) => Math.hypot(p.x - x, p.
 // where a car stands after its visit: on the forecourt, nose to the road
 export const wayOut = p => { const [x, z] = world(p, 0, -.9); return { x, z, th: Math.atan2(-p.n[0], -p.n[1]) }; };
 
-const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', { willReadFrequently: true }), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 export function wrench(g, x, y, s, col) {                                  // the mark of the garage: a wrench across a wheel
   g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = g.fillStyle = col; g.lineWidth = .16; g.beginPath(); g.arc(0, 0, .8, 0, 7); g.stroke(); g.lineWidth = .1; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + .3; g.beginPath(); g.moveTo(Math.cos(a) * .2, Math.sin(a) * .2); g.lineTo(Math.cos(a) * .74, Math.sin(a) * .74); g.stroke(); }
   g.rotate(-.78); g.fillStyle = '#ffd23e'; g.strokeStyle = '#11151d'; g.lineWidth = .07; g.beginPath(); g.moveTo(-.13, .75); g.lineTo(-.13, -.5); g.arc(0, -.8, .33, 2, -4 + .15, true); g.lineTo(-.1, -.78); g.lineTo(.1, -.78); g.arc(0, -.8, .33, -.95 + .3, 1.15); g.lineTo(.13, .75); g.arc(0, .75, .13, 0, 3.14); g.closePath(); g.stroke(); g.fill(); g.restore();
@@ -66,7 +67,7 @@ export function buildPits(scene) {
     // the floor and the forecourt follow the ground, because the wheels do too
     const f = new THREE.PlaneGeometry(HW * 2, 2.6 - B, 12, 14).rotateX(-Math.PI / 2), q = f.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i) + (2.6 + B) / 2; q.setXYZ(i, x, groundH(...world(p, x, z)) - p.y + .045, z); } f.computeVertexNormals(); const fl = add(f, fm); fl.receiveShadow = true; fl.renderOrder = 2;
     const t = add(post, vm, 1), [px, pz] = world(p, HW + .5, 1.9), py = groundH(px, pz) - p.y; t.position.set(HW + .5, py, 1.9); for (const s of [0, Math.PI]) { const m = add(card, pole); m.position.set(HW + .5, py + 4.7, 1.9 + (s ? -.11 : .11)); m.rotation.y = s; }
-    p.mesh = o; scene.add(o);
+    p.mesh = still(o); scene.add(o);
   }
 }
 // only the garages near the camera are drawn

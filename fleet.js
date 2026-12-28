@@ -1,6 +1,6 @@
 // Everyday cars, vans and buses. Each one is a single smooth body lofted along its length, with a painted atlas for the panel gaps,
 // windows, lamps, grille and plates (drawn in metres on the same measurements), plus real wheels that roll and steer. Front is -Z.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { crease } from './sti.js';
 import { W, drop } from './world.js';
 
@@ -23,7 +23,7 @@ K.taxi = { ...K.sedan, taxi: 1 };
 // ---------- the painted atlas: colour, and a mask (red = body paint, green = glossy, blue = lamp)
 const PNT = '#ff3000', GLS = '#00ff00', LMP = '#00d0ff', IND = '#00d080', MAT = '#000000', SEM = '#002800';
 class Pen {
-  constructor(k, s) { this.s = s; this.ZH = s.z + .1; this.YH = s.bus ? 3.3 : s.box ? 2.3 : 1.95; const w = this.w = s.bus ? 1536 : 1024; this.u = w / (2 * this.ZH); this.rowS = Math.ceil(this.YH * this.u); this.XH = s.bus ? 1.35 : 1.15; this.rowT = Math.ceil(2 * this.XH * this.u); this.fx = Math.min(w * .44 / (2 * this.XH), 260); this.rowF = Math.ceil(this.YH * this.fx); this.h = this.rowS + this.rowT + this.rowF; const mk = q => { const c = document.createElement('canvas'); c.width = Math.round(w * q); c.height = Math.round(this.h * q); const g = c.getContext('2d'); g.scale(q, q); return [c, g]; }; const S = W.phone ? .625 : 1; [this.c, this.g] = mk(S); [this.mc, this.m] = mk(S / 2); this.g.fillStyle = '#ffffff'; this.g.fillRect(0, 0, w, this.h); this.m.fillStyle = PNT; this.m.fillRect(0, 0, w, this.h); this.r = 's'; }
+  constructor(k, s) { this.s = s; this.ZH = s.z + .1; this.YH = s.bus ? 3.3 : s.box ? 2.3 : 1.95; const w = this.w = s.bus ? 1536 : 1024; this.u = w / (2 * this.ZH); this.rowS = Math.ceil(this.YH * this.u); this.XH = s.bus ? 1.35 : 1.15; this.rowT = Math.ceil(2 * this.XH * this.u); this.fx = Math.min(w * .44 / (2 * this.XH), 260); this.rowF = Math.ceil(this.YH * this.fx); this.h = this.rowS + this.rowT + this.rowF; const mk = q => { const c = document.createElement('canvas'); c.width = Math.round(w * q); c.height = Math.round(this.h * q); const g = c.getContext('2d', { willReadFrequently: true }); g.scale(q, q); return [c, g]; }; const S = W.phone ? .625 : 1; [this.c, this.g] = mk(S); [this.mc, this.m] = mk(S / 2); this.g.fillStyle = '#ffffff'; this.g.fillRect(0, 0, w, this.h); this.m.fillStyle = PNT; this.m.fillRect(0, 0, w, this.h); this.r = 's'; }
   at(a, b) { const { u, w } = this; return this.r === 's' ? [(a + this.ZH) * u, (this.YH - b) * u] : this.r === 't' ? [(a + this.ZH) * u, this.rowS + (b + this.XH) * u] : [(this.r === 'f' ? 0 : w / 2) + (a + this.XH) * this.fx, this.rowS + this.rowT + (this.YH - b) * this.fx]; }
   uv(r, a, b) { this.r = r; const [x, y] = this.at(a, b); return [x / this.w, 1 - y / this.h]; }
   both(f, col, mask) { if (col) { this.g.fillStyle = this.g.strokeStyle = col; f(this.g); } if (mask) { this.m.fillStyle = this.m.strokeStyle = mask; f(this.m); } }

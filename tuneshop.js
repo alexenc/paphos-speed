@@ -25,8 +25,8 @@ export function makeTuneshop(G) {
   M.wear = c => { const t = M.of(c); c.s.spec = specOf(c.kind, t); show(c, t); }; M.wearAs = (c, t, L) => { c.tuned = t; c.s.spec = specOf(c.kind, t); c.model.kind = c.kind; dress(wardrobe(c.model), L || lookOf(t)); }; /* a friend's car, with that friend's parts */ M.of = c => c.stock ? stock() : tuneOf(c.kind); M.pay = n => { save.cash += n; G.store(); };
 
   // ---------- the room
-  let S = null, cam, floor, room, shade, ring, key, exp0 = 1, car = null, pit = null, t = null, tab = 0, cat = null, pre = null, clock = 0, idle = 0, kick = 0, dropFrom = 0, sure = 0, from = null, rows = null; const V = { a: 2.5, h: .34, d: 6.3, y: .55, z: 0 }, turn = { a: 0, h: 0, d: 1 }, ptr = new Map(); let pinch = 0;
-  const pic = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return x; };
+  let S = null, cam, floor, room, shade, ring, key, exp0 = 1, car = null, pit = null, t = null, tab = 0, cat = null, pre = null, clock = 0, idle = 0, kick = 0, dropFrom = 0, sure = 0, from = null, rows = null, wait = null; const V = { a: 2.5, h: .34, d: 6.3, y: .55, z: 0 }, turn = { a: 0, h: 0, d: 1 }, ptr = new Map(); let pinch = 0;
+  const pic = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', { willReadFrequently: true }), w, h); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return x; };
   function build() {
     S = new THREE.Scene(); cam = new THREE.PerspectiveCamera(34, 1, .1, 60);
     // what the paint reflects: long soft boxes over the car and at its sides
@@ -45,9 +45,11 @@ export function makeTuneshop(G) {
 
   // ---------- opening and leaving
   M.open = (c, p) => {
-    if (!S) build(); M.on = true; car = c; pit = p; t = { ...tuneOf(c.kind) }; cat = pre = from = null; tab = 0; sure = 0; clock = idle = 0; Object.assign(turn, { a: 0, h: 0, d: 1 }); G.openPanel('tuneP'); document.body.classList.add('shop'); exp0 = R.toneMappingExposure; G.scene.remove(c.g); S.add(c.g); c.model.driver.group.visible = false; aim('rest', true); $('tuneN').textContent = p.name; page(); figs(); G.sound(); $('tuneL').querySelector('button')?.focus({ focusVisible: false });
+    if (!S) build(); M.on = true; car = c; pit = p; t = { ...tuneOf(c.kind) }; cat = pre = from = null; tab = 0; sure = 0; clock = idle = 0; Object.assign(turn, { a: 0, h: 0, d: 1 }); G.openPanel('tuneP'); document.body.classList.add('shop'); exp0 = R.toneMappingExposure; G.scene.remove(c.g); S.add(c.g); c.model.driver.group.visible = false; enter(); aim('rest', true); $('tuneN').textContent = p.name; page(); figs(); G.sound(); $('tuneL').querySelector('button')?.focus({ focusVisible: false });
   };
-  M.leave = () => { if (!M.on) return; M.on = false; keep(); document.body.classList.remove('shop'); ptr.clear(); R.toneMappingExposure = exp0; S.remove(car.g); G.scene.add(car.g); M.wear(car); car.g.position.set(car.s.x, car.s.y, car.s.z); G.done(car, pit); car = null; };
+  M.early = c => { if (!S) build(); return G.fitOut(S, [S, c.g], true); };
+  const enter = () => { const w = wait = G.fitOut(S, [S]).then(() => { if (wait === w) wait = null; }); setTimeout(() => { if (wait === w) say('Your car is on its way in'); }, 400); };   // usually everything is there and the car stands on the turntable in the first picture
+  M.leave = () => { if (!M.on) return; M.on = false; keep(); document.body.classList.remove('shop'); ptr.clear(); R.toneMappingExposure = exp0; S.remove(car.g); G.scene.add(car.g); car.g.visible = true; wait = null; M.wear(car); car.g.position.set(car.s.x, car.s.y, car.s.z); G.done(car, pit); car = null; };
   M.back = () => { if (!cat) return false; pick(null); return true; };
   const keep = () => { save.tune[car.kind] = t; G.store(); };
   function aim(k, now) { const [a, h, d, y, z] = VIEW[k] || VIEW.rest, big = { prado: 1.16, hilux: 1.24 }[car.kind] || 1; V.to = [a, h * (big > 1 ? 1.15 : 1), d * big, y * big, z]; Object.assign(turn, { a: 0, h: 0, d: 1 }); idle = 0; if (now) [V.a, V.h, V.d, V.y, V.z] = V.to; }
@@ -105,12 +107,12 @@ export function makeTuneshop(G) {
   M.render = dt => {
     gamepad(); clock += dt; idle += dt; kick = Math.max(0, kick - dt * 1.6); const w = innerWidth, h = innerHeight, m = car.model, k = 1 - Math.exp(-dt * 5), to = V.to; V.a += (to[0] - V.a) * k; V.h += (to[1] - V.h) * k; V.d += (to[2] - V.d) * k; V.y += (to[3] - V.y) * k; V.z += (to[4] - V.z) * k;
     // the car, held still. Its wheels turn to the camera when the camera looks at them
-    m.pose(Object.assign(fake, newState(car.kind, 0, 0, 0), { steer: (['wh', 'brk', 'tyr'].includes(cat) ? -.4 : 0), rpm: 900 }), { wheel: 0, brake: false, hand: 0, lights: true, gear: 1, inside: false }); m.driver.group.visible = false; car.g.visible = true; car.g.position.set(0, .02, 0); car.g.rotation.set(0, 0, 0); m.body.rotation.set(Math.sin(kick * 14) * kick * .011, 0, Math.sin(kick * 11) * kick * .009);
+    m.pose(Object.assign(fake, newState(car.kind, 0, 0, 0), { steer: (['wh', 'brk', 'tyr'].includes(cat) ? -.4 : 0), rpm: 900 }), { wheel: 0, brake: false, hand: 0, lights: true, gear: 1, inside: false }); m.driver.group.visible = false; car.g.visible = floor.visible = shade.visible = !wait; car.g.position.set(0, .02, 0); car.g.rotation.set(0, 0, 0); m.body.rotation.set(Math.sin(kick * 14) * kick * .011, 0, Math.sin(kick * 11) * kick * .009);
     if (idle > 5 && !cat && !G.calm) turn.a += dt * .16; const a = V.a + turn.a, hh = clamp(V.h + turn.h, .06, 1.25), box = $('tuneA').getBoundingClientRect(), tall = w < h, fw = tall ? w : w - box.right, fh = tall ? box.top : h, asp = fw / fh, d = V.d * turn.d * clamp(1.75 / asp, 1, 2.1);
     cam.aspect = w / h; cam.fov = 34 * (tall ? Math.min(1.9, h / fh) : 1); const cx = tall ? w / 2 : box.right + fw / 2, cy = tall ? fh * .54 : h * .46; cam.setViewOffset(w, h, w / 2 - cx, h / 2 - cy, w, h); cam.position.set(Math.sin(a) * Math.cos(hh) * d, .25 + Math.sin(hh) * d + V.y * .4, V.z + Math.cos(a) * Math.cos(hh) * d); const rr = Math.hypot(cam.position.x, cam.position.z); if (rr > 11) { cam.position.x *= 11 / rr; cam.position.z *= 11 / rr; } cam.position.y = Math.min(5.3, cam.position.y); cam.lookAt(0, V.y, V.z); cam.updateProjectionMatrix();
     R.toneMappingExposure = 1; glowU.k.value = 1; const sh = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; if (!W.phone) stage.begin(R);
     // the floor is polished: first the car upside down, then the half-clear floor over it
-    if (!W.phone && W.quality >= 1) { for (const o of [room, floor, ring, shade]) o.visible = false; car.g.scale.y = -1; car.g.position.y = -.02; R.render(S, cam); car.g.scale.y = 1; car.g.position.y = .02; for (const o of [room, floor, ring, shade]) o.visible = true; R.autoClear = false; R.clearDepth(); R.render(S, cam); R.autoClear = true; } else R.render(S, cam); if (!W.phone) stage.end(R); R.shadowMap.autoUpdate = sh;
+    if (!W.phone && W.quality >= 1 && !wait) { for (const o of [room, floor, ring, shade]) o.visible = false; car.g.scale.y = -1; car.g.position.y = -.02; R.render(S, cam); car.g.scale.y = 1; car.g.position.y = .02; for (const o of [room, floor, ring, shade]) o.visible = true; R.autoClear = false; R.clearDepth(); R.render(S, cam); R.autoClear = true; } else R.render(S, cam); if (!W.phone) stage.end(R); R.shadowMap.autoUpdate = sh;
   };
   Object.defineProperty(M, 'state', { get: () => ({ t, tab, cat, pit, car }) }); M.pick = pick; M.fit = fit; M.tab = i => { tab = i; pick(null); }; M.peek = peek; return M;
 }

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { W, groundH, hashWall, inPoly } from './world.js';
 import { pitch, TRACK } from './pafiako.js';
 import { num } from './net.js';
+import { still } from './lean.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v * 100) / 100, hyp = Math.hypot;
 export const R = 1.1;                                                     // metres: as big as a car's bonnet is long, and it still fits under the crossbar
@@ -20,11 +21,11 @@ const onPitch = (x, z) => { const X = x - C0[0], Z = z - C0[1]; return [36 + X *
 const lawn = (x, z) => groundH(x, z) + GRASS;
 
 function skin() {                                                         // six panels in the classic colours, white caps and seams
-  const c = document.createElement('canvas'); c.width = 768; c.height = 384; const g = c.getContext('2d'); ['#e8332f', '#fbfaf5', '#ffc91f', '#1f78d8', '#fbfaf5', '#25a65a'].forEach((k, i) => { g.fillStyle = k; g.fillRect(i * 128, 0, 129, 384); });
+  const c = document.createElement('canvas'); c.width = 768; c.height = 384; const g = c.getContext('2d', { willReadFrequently: true }); ['#e8332f', '#fbfaf5', '#ffc91f', '#1f78d8', '#fbfaf5', '#25a65a'].forEach((k, i) => { g.fillStyle = k; g.fillRect(i * 128, 0, 129, 384); });
   g.fillStyle = 'rgba(40,40,60,.28)'; for (let i = 0; i < 6; i++) g.fillRect(i * 128 - 1, 0, 3, 384); g.fillStyle = '#fbfaf5'; g.fillRect(0, 0, 768, 30); g.fillRect(0, 354, 768, 30); g.fillStyle = 'rgba(40,40,60,.35)'; g.fillRect(0, 29, 768, 2); g.fillRect(0, 353, 768, 2);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
-function shade() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), k = g.createRadialGradient(32, 32, 4, 32, 32, 31); k.addColorStop(0, 'rgba(0,0,0,.75)'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
+function shade() { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d', { willReadFrequently: true }), k = g.createRadialGradient(32, 32, 4, 32, 32, 31); k.addColorStop(0, 'rgba(0,0,0,.75)'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); }
 
 // a net behind each goal in the colour of its side
 function nets(scene) {
@@ -41,10 +42,10 @@ function boards(scene) {
   const w = 22, h = 8.8, c = document.createElement('canvas'), t = new THREE.CanvasTexture(c), lit = new THREE.MeshBasicMaterial({ map: t, toneMapped: false, fog: false }); c.width = 1024; c.height = 410; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   for (const [b, Y] of [[-49, 20.5], [147, 17]]) {
     const [x, z] = pitch(36, b), o = new THREE.Group(), box = (a, b, d, X, y, Z, k) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, d), new THREE.MeshLambertMaterial({ color: k })); m.position.set(X, y, Z); m.castShadow = true; o.add(m); }; o.position.set(x, groundH(x, z), z); o.rotation.y = Math.atan2(C0[0] - x, C0[1] - z); box(w + .7, h + .7, .5, 0, Y, 0, '#2b3140');
-    for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lit); f.position.set(0, Y, s * .27); if (s < 0) f.rotation.y = Math.PI; o.add(f); box(.7, Y - h / 2 + 1, .7, s * 7.5, (Y - h / 2 - 1) / 2, 0, '#8b9096'); const X = x + Math.cos(o.rotation.y) * s * 7.5, Z = z - Math.sin(o.rotation.y) * s * 7.5; hashWall([X - .4, Z], [X + .4, Z]); hashWall([X, Z - .4], [X, Z + .4]); } scene.add(o);
+    for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lit); f.position.set(0, Y, s * .27); if (s < 0) f.rotation.y = Math.PI; o.add(f); box(.7, Y - h / 2 + 1, .7, s * 7.5, (Y - h / 2 - 1) / 2, 0, '#8b9096'); const X = x + Math.cos(o.rotation.y) * s * 7.5, Z = z - Math.sin(o.rotation.y) * s * 7.5; hashWall([X - .4, Z], [X + .4, Z]); hashWall([X, Z - .4], [X, Z + .4]); } scene.add(still(o));
   }
   return (S, goal = -1) => {                                              // goal: the side that has just scored fills the board
-    const q = c.getContext('2d'); q.textAlign = 'center'; q.textBaseline = 'middle'; if (goal >= 0) { q.fillStyle = SIDES[goal].c; q.fillRect(0, 0, 1024, 410); q.fillStyle = '#fff'; q.font = '900 300px Saira, Arial'; q.fillText('GOAL!', 512, 222, 960); t.needsUpdate = true; return; }
+    const q = c.getContext('2d', { willReadFrequently: true }); q.textAlign = 'center'; q.textBaseline = 'middle'; if (goal >= 0) { q.fillStyle = SIDES[goal].c; q.fillRect(0, 0, 1024, 410); q.fillStyle = '#fff'; q.font = '900 300px Saira, Arial'; q.fillText('GOAL!', 512, 222, 960); t.needsUpdate = true; return; }
     q.fillStyle = '#0d121d'; q.fillRect(0, 0, 1024, 410); SIDES.forEach((s, i) => { const X = i ? 770 : 254; q.fillStyle = s.c; q.fillRect(X - 234, 20, 468, 92); q.fillStyle = '#fff'; q.font = '800 70px Saira, Arial'; q.fillText(s.n.toUpperCase(), X, 70); q.font = '800 330px Saira, Arial'; q.fillText(S[i], X, 272, 440); }); q.fillStyle = '#ffd23e'; for (const y of [205, 310]) q.fillRect(497, y, 30, 30); t.needsUpdate = true;
   };
 }

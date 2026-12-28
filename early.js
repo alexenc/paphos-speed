@@ -1,0 +1,2 @@
+// The first script of the page. The houses take longer than anything else, so a computer starts on them before the game has even loaded: town.js, on another core. A phone hasn't the memory for that (W.phone in world.js)
+if (!(matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900 || location.search.includes('phone'))) try { const w = window.town = new Worker('./town.js', { type: 'module' }); w.onerror = e => { e.preventDefault(); w.failed = e.message || 'it did not start'; }; } catch { }

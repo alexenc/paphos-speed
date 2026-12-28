@@ -2,7 +2,7 @@
 // It wraps the quests, so the menu, the goal panel, cancelling and the result card work as they do for a quest.
 import * as THREE from 'three';
 import { makeQuests as base } from './quests.js';
-import { greenery, PARKING } from './konia.js';
+import { PARKING } from './konia.js';
 import { W, uni, nearNode, nearRoad, route, cut } from './world.js';
 import { SPECS, newState, step, surface } from './physics.js';
 import { traffic, spawnTraffic } from './life.js';
@@ -136,5 +136,5 @@ export function makeQuests(G) {
     return [`${nth(R.place)} of 4`, `${fmt(R.t)}, ${m > 950 ? `${(m / 1000).toFixed(1)} km` : `${Math.round(m / 10) * 10} m`} to the church car park`];
   }
   const row = () => { track(); return [TITLE, 'Race three cars along the A6 and up through Konia to the car park behind the church. The last one there pays for dinner.', `${((T?.len || 0) / 1000).toFixed(1)} km. ${rec.best ? `Your best ${fmt(rec.best)}, ${nth(rec.place)} place, won ${rec.won} of ${rec.n}` : 'Not finished yet'}`, start, { id: 'konia', km: T?.len, best: rec.best ? `Your best ${fmt(rec.best)}, ${nth(rec.place)} place, won ${rec.won} of ${rec.n}` : 'Not finished yet', badge: rec.won ? 'won' : '' }]; };
-  return { ...Q, build() { Q.build(); greenery(G.scene); }, update(dt, me, foot, inside) { if (R?.to && me) { Object.assign(me.s, newState(me.kind, ...R.to)); R.to = null; } update(dt, me, foot, inside); }, hud, reset, rows: () => G.friends?.() ? Q.rows() : [...Q.rows(), row()], end(msg) { stop(msg === 'Quest cancelled' ? 'Race cancelled' : msg); if (Q.on) Q.end(msg); }, start(d, place) { return d === 'dinner' ? start() : Q.start(d, place); }, get on() { return R || Q.on; }, get hold() { return !!R && R.cd > 1; }, get rivals() { return all; }, drive, get track() { return track(); } };
+  return { ...Q, update(dt, me, foot, inside) { if (R?.to && me) { Object.assign(me.s, newState(me.kind, ...R.to)); R.to = null; } update(dt, me, foot, inside); }, hud, reset, rows: () => G.friends?.() ? Q.rows() : [...Q.rows(), row()], end(msg) { stop(msg === 'Quest cancelled' ? 'Race cancelled' : msg); if (Q.on) Q.end(msg); }, start(d, place) { return d === 'dinner' ? start() : Q.start(d, place); }, get on() { return R || Q.on; }, get hold() { return !!R && R.cd > 1; }, get rivals() { return all; }, drive, get track() { return track(); } };
 }

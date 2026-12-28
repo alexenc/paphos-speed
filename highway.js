@@ -1,5 +1,5 @@
 // The A6 at the edge of Paphos: guard rails, green signs and the two bridges (one over the highway, one that carries it over Kinyra Street).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, groundH, deckH, hashWall, cut } from './world.js';
 import { C } from './kit.js';
 

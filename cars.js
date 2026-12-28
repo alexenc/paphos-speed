@@ -1,5 +1,5 @@
 // Car models, built entirely from code. Front of every car points to -Z.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { crease } from './sti.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -116,7 +116,7 @@ function wheelParts(R, W, seg, spokes) {
 
 function textPlate(w, h, draw) {
   const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w);
-  draw(c.getContext('2d'), c.width, c.height);
+  draw(c.getContext('2d', { willReadFrequently: true }), c.width, c.height);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 }));
 }

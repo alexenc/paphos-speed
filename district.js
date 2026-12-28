@@ -1,6 +1,6 @@
 // Harbour district: raised pavements with stone kerbs, planted medians, crossings, street furniture,
 // café terraces and leafy trees, all at their mapped positions.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { plantGeo, foliage, fit } from './trees.js';
 import { inSoho } from './sites.js';
 import { statue } from './folk.js';
@@ -66,6 +66,8 @@ export function buildStreets(scene) {
 }
 
 // ---------- street furniture
+const GUESTS = {}, sitting = s => GUESTS[s] ||= statue(s);                 // the guests of the cafés, made while main.js waits for the houses
+export async function seatGuests(turn) { for (const s of [11, 23, 5, 37, 14, 41, 52, 63, 71, 88, 94]) { sitting(s); await turn(); } }
 export function buildFurniture(scene) {
   const [, , furn, , hed, terr] = W.street, V = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), PI = Math.PI;
   const y = q => groundH(q[0], q[1]) + W.up(q[0], q[1]), place = (d, q) => { d.position.set(q[0], y(q), q[1]); d.rotation.set(0, q[2], 0); d.scale.set(1, 1, 1); }, items = (k, f) => (furn[k] || []).map(q => { const n = nudge(q[0] / 10, q[1] / 10, k === 'bus' ? 1 : k === 'recy' ? 1.6 : .35, 4); return n && [...n, q[2] / 100]; }).filter((q, i) => q && (!f || f(q, i)) && !(k === 'recy' && Math.hypot(q[0] - LOVE.x, q[1] - LOVE.z) < 16));   // no containers in front of the letters
@@ -86,7 +88,7 @@ export function buildFurniture(scene) {
   const T = terr.map(q => [q[0] / 10, q[1] / 10, q[2] / 100, q[3]]).filter(q => W.up(q[0], q[1]) !== .17); W.tables = T; const chair = (x, z, a, c) => { const m = M4(x, 0, z, 0, a, 0), L = [[box(.42, .035, .42), c, M4(0, .46, 0)], [box(.42, .3, .03), c, M4(0, .78, .2, .12)]]; for (const s of [-.18, .18]) L.push([cyl(.013, .013, .46, 6), dk, M4(s, .23, -.17)], [cyl(.013, .013, .95, 6), dk, M4(s, .47, .19, .05)]); return L.map(q => [q[0], q[1], m.clone().multiply(q[2])]); };
   const cup = (x, z, c) => [[cyl(.032, .025, .11, 10), c, M4(x, .815, z)], [cyl(.075, .075, .008, 14), '#fff', M4(x * .7, .765, z * .7 + .14)]];
   const base = c => [[box(.78, .035, .78), '#f1ece0', M4(0, .745, 0)], [cyl(.03, .03, .72, 8), dk, M4(0, .37, 0)], [cyl(.22, .24, .025, 16), dk, M4(0, .015, 0)], ...cup(.2, .12, '#e8a94a'), ...cup(-.18, -.1, '#b0532c'), ...cup(.05, -.24, '#dfe9ea'), ...[0, 1, 2, 3].flatMap(i => chair(Math.sin(i * PI / 2) * .72, Math.cos(i * PI / 2) * .72, i * PI / 2, c))];
-  const guest = (s, i) => { const m = M4(Math.sin(i * PI / 2) * .66, 0, Math.cos(i * PI / 2) * .66, 0, i * PI / 2, 0); return [[statue(s), null, m.clone().multiply(new THREE.Matrix4().makeTranslation(0, .02, .02))]]; };
+  const guest = (s, i) => { const m = M4(Math.sin(i * PI / 2) * .66, 0, Math.cos(i * PI / 2) * .66, 0, i * PI / 2, 0); return [[sitting(s), null, m.clone().multiply(new THREE.Matrix4().makeTranslation(0, .02, .02))]]; };
   const tmat = V; const kinds = [[base('#3b6fa8'), []], [base('#b88a55'), [guest(11, 0), guest(23, 2)]], [base('#3b6fa8'), [guest(5, 1), guest(37, 3), guest(14, 0)]], [base('#4d5560'), [guest(41, 3), guest(52, 1)]], [base('#b88a55'), [guest(63, 0), guest(71, 2), guest(88, 1), guest(94, 3)]]];
   kinds.forEach(([b, g], i) => W.near.push(new Near(scene, mergeUV([...b, ...g.flat()]), tmat, T.filter(q => q[3] % 5 === i), 220, 160, place)));
   const up = (d, q) => { d.position.set(q[0], q[4] ?? groundH(q[0], q[1]) + .03, q[1]); d.rotation.set(0, q[2], 0); d.scale.set(1, 1, 1); };

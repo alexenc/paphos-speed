@@ -7,8 +7,15 @@ import { RATE, LEVELS, loop } from './engine.js';
 import { BANKS, LOOPS, LIST, take } from './sfx.js';
 let ac, out, o = {}; export let ready = false;
 const SETS = {}, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), semi = n => 2 ** (n / 12), setOf = kind => ({ sti: 'sti', cayman: 'six', s2000: 'vtec', evo: 'evo', gc8: 'gc8', golfr: 'golf', wagon: 'wrx', bike: 'vtec' })[kind] || 'four';
-// the loops of one engine, a few at a time so that the game never stops for them
-function build(set, now) { const S = SETS[set] ||= { L: [], done: false, i: 0 }; const step = () => { if (S.done) return; const i = S.i++, q = loop(set, LEVELS[i >> 1], !(i & 1)); S.L.push({ ...q, on: !(i & 1), k: i >> 1 }); if (S.i >= LEVELS.length * 2) S.done = true; else if (!now) setTimeout(step, 8); }; if (now) while (!S.done) step(); else setTimeout(step, 8); return S; }
+// the loops of one engine. Another core works them out (engine.js as a worker); where that is not possible they are made here, a few at a time. now: they are needed at once
+const LOOPN = LEVELS.length * 2, put = (S, i, q) => { if (S.L[i]) return; S.L[i] = { data: q.data, rpm: q.rpm, on: !(i & 1), k: i >> 1 }; if (++S.n === LOOPN) S.done = true; }; let helper;
+function build(set, now) {
+  const S = SETS[set] ||= { L: [], done: false, n: 0 }; if (S.done) return S; const step = () => { for (let i = 0; i < LOOPN; i++) if (!S.L[i]) { put(S, i, loop(set, LEVELS[i >> 1], !(i & 1))); return; } }, slow = () => { if (S.done) return; step(); setTimeout(slow, 8); };
+  if (now) { while (!S.done) step(); return S; } if (S.asked) return S; S.asked = true;
+  if (helper === undefined) try { helper = new Worker('./engine.js', { type: 'module' }); helper.onmessage = e => put(SETS[e.data.kind], e.data.i, e.data); helper.onerror = e => { e.preventDefault?.(); helper = null; for (const k in SETS) if (SETS[k].asked && !SETS[k].done) { SETS[k].asked = false; build(k); } }; } catch { helper = null; }
+  if (helper) helper.postMessage(set); else setTimeout(slow, 8); return S;
+}
+const live = () => !(ac instanceof OfflineAudioContext);                  // the tests work out sound ahead of time and can't wait
 // The recordings, all in one file that art/takes.py makes. The file is not in the repository (see CREDITS.md): without it everything comes from sfx.js.
 const REC = new Map(); let asked = null;
 export const recordings = () => asked ||= (async () => {
@@ -24,6 +31,7 @@ export const recordings = () => asked ||= (async () => {
 const TAKES = new Map(), have = k => REC.has(k) || TAKES.has(k); let filled = 0, filling = false;
 const sample = (k, i) => { const r = REC.get(k); if (r) return i === undefined ? r : r[i]; const id = i === undefined ? k : k + i; let b = TAKES.get(id); if (!b) TAKES.set(id, b = i === undefined ? LOOPS[k]() : take(k, i)); if (b instanceof Float32Array && ac) TAKES.set(id, b = buf(ac, b)); return b; };
 function fill() { if (filling) return; filling = true; const step = () => { let q; do q = LIST[filled++]; while (q && REC.has(q[0])); if (!q) return; sample(...q); setTimeout(step, 12); }; Promise.race([recordings(), new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(step, 400)); }
+export const early = kind => { build(setOf(kind)); };                       // while the game loads
 export const prepare = (kind = 'sti') => { build(setOf(kind)); setTimeout(() => build('four'), 1500); fill(); };
 const buf = (A, x) => { const b = A.createBuffer(1, x.length, RATE); b.getChannelData(0).set(x); return b; };
 
@@ -83,6 +91,7 @@ const loud = (set, rpm, load) => .64 * (set === 'sti' || set === 'evo' || set ==
 // dirt: off the road. rub: 1 while the car slides along something. gear: for the sound of the lever. vent: the turbo lets its pressure go when you lift off. shift: the clutch is down, so the engine eases off
 export function engine(rpm, load, boost, skid, speed, on, { kind = 'sti', red = 7600, inside = false, running = false, tow = 0, lim = false, exh = 0, nos = 0, dirt = false, rub = 0, gear = null, vent = false, shift = false, t = ac?.currentTime } = {}) {
   if (!ac) return; const set = setOf(kind), sti = set === 'sti', dt = clamp(t - (o.lt ?? t - 1 / 60), .001, .1), ease = k => 1 - Math.exp(-dt * k); o.lt = t;
+  if (on && !build(set, !live()).done) on = false;                         // its sound is still being worked out: the engine starts in a moment
   if (on && (!o.on || o.v?.set !== set)) { if (o.v && o.v.set !== set) { const w = o.v; w.g.gain.setTargetAtTime(0, t, .03); setTimeout(() => w.stop(), 400); o.v = null; } o.v ||= voice(ac, set, o.eng, rpm); o.t0 = running ? -9 : Math.max(t, o.belt || 0); if (!running) sfx('start', sti ? .5 : .4, { rate: sti ? 1 : 1.12, at: Math.max(0, o.t0 - ac.currentTime), to: o.eng }); o.gear = gear; } o.on = on;
   if (o.v) {
     const age = t - o.t0, crank = on && age < CRANK, wob = rpm < 1300 ? Math.sin(t * 5.1) * 9 + Math.sin(t * 13.7) * 7 : 0, r = Math.max(rpm, on ? Math.min(rpm + flare(age), 2300) : 0) + wob; let l = Math.max(shift ? 0 : load, age < CRANK + .3 && !crank ? .6 : 0);

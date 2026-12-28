@@ -17,7 +17,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // him at his table, and the Colt. The car is only made when you come near Konia or race him
 function make(G, HOME) {
-  const cat = makeBeerus(), ride = new THREE.Group(), board = new THREE.Group(); ride.rotation.order = 'YXZ'; G.scene.add(ride, cat.cat, board); let car = null, wheel = 0, riding = false, yaw = 0, near = false, hello = 0;
+  const cat = makeBeerus(), ride = new THREE.Group(), board = new THREE.Group(); ride.rotation.order = 'YXZ'; G.scene.add(ride, cat.cat, board); ride.userData.reach = 4; board.userData.reach = 4; let car = null, wheel = 0, riding = false, yaw = 0, near = false, hello = 0;
   function fetch() {
     car = build('colt'); car.mats.paint.color.set('#0a0b0d'); car.driver.group.visible = false; cat.seat.position.set(car.eye[0], ...car.seat.hip); car.cab.add(cat.seat); cat.seat.visible = riding; ride.add(car.group);
     car.group.traverse(o => { if (o.isMesh) o.castShadow = o.castShadow && !o.material.transparent; }); dress({ kind: 'colt', g: car.group, body: car.body, wheels: car.wheels, paint: car.mats.paint, glass: car.glassG }, lookOf(MAX));

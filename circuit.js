@@ -1,5 +1,5 @@
 // The race track: its ground, asphalt, kerbs and buildings, the lap timing in three sectors, and the scoreboard with everybody's best laps.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, Buf, ring, groundH, hashWall, offRoad, hitWalls } from './world.js';
 import { merge, at } from './cars.js';
 import { buildEntrance, ARCH } from './entrance.js';
@@ -28,7 +28,7 @@ export function prepareCircuit() {
   { const from = L[L.length - 1], to = node(...P[P.length - 1]), e = edge(from, to, P, 6.4, { drive: 1 }); W.adj[from].push({ e, to, d: 1 }); W.adj[to].push({ e, to: from, d: -1 }); C.road = e; C.door = P[P.length - 4]; }
   // the arch stands where the road enters the circuit, 24 m before the track
   { let d = 24, i = P.length - 1; for (; i > 1; i--) { const l = hyp(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (d <= l) break; d -= l; } const [a, b] = [P[i - 1], P[i]], l = hyp(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; C.arch = { x: b[0] - tx * d, z: b[1] - tz * d, tx, tz }; } const byArch = (x, z, m = 0) => hyp(x - C.arch.x, z - C.arch.z) < ARCH.IN + ARCH.R * 2 + 1.5 + m;
-  const roadD = (x, z) => { let d = 1e9; const p = C.road.p; for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], dx = p[i][0] - ax, dz = p[i][1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); d = Math.min(d, hyp(x - ax - dx * t, z - az - dz * t)); } return d; };
+  const roadD = (x, z) => { let d = 1e18; const p = C.road.p; for (let i = 1; i < p.length; i++) { const a = p[i - 1], ax = a[0], az = a[1], dx = p[i][0] - ax, dz = p[i][1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1), u = x - ax - dx * t, v = z - az - dz * t, q = u * u + v * v; if (q < d) d = q; } return Math.sqrt(d); };
   // what is left of a line across this land when it stops m metres before the track
   const beyond = (p, m, r = 0) => { const parts = []; let run = null, hit = false; for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], n = Math.max(1, Math.ceil(hyp(bx - ax, bz - az) / 2)); for (let k = i > 1 ? 1 : 0; k <= n; k++) { const q = [ax + (bx - ax) * k / n, az + (bz - az) * k / n]; if (near(...q, 20) && locate(...q).d < HALF + m || r && (roadD(...q) < r || byArch(...q))) { hit = true; run = null; } else { if (!run) parts.push(run = []); run.push(q); } } } return hit ? parts.filter(p => p.length > 1) : null; };
   // footpaths and gravel lanes that crossed it (e.parts is drawn instead); nobody walks or drives there any more
@@ -45,7 +45,7 @@ export function prepareCircuit() {
 }
 
 // ---------- what stands on and around it
-const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { g: c.getContext('2d'), t }; };
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { g: c.getContext('2d', { willReadFrequently: true }), t }; };
 const FONT = '"Saira Condensed", Saira, Arial Narrow, Arial';
 export function buildCircuit(scene) {
   const S = C.S, N = S.length, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), paint = (o, col) => { const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -o, polygonOffsetUnits: -o * 8 }); return m; };

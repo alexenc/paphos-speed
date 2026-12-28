@@ -15,8 +15,8 @@ const TABS = [['Body', ['sex', 'fit', 'age', 'skin']], ['Face', ['eye', 'lip', '
 const FULL = [.42, .1, 4.5, .9], TOP = [.5, .06, 1.5, 1.6], FEET = [.75, .28, 2.2, .3], VIEW = { face: TOP, eye: [.28, .04, 1.2, 1.61], lip: [.28, .02, 1.2, 1.59], beard: [.45, .02, 1.35, 1.57], hair: TOP, hc: TOP, hat: TOP, hac: TOP, gl: TOP, gc: TOP, ear: [.95, .04, 1.2, 1.59], neck: [.25, .06, 1.7, 1.45], shoe: FEET, sc: FEET, low: [.55, .08, 3.4, .6], lc: [.55, .08, 3.4, .6], watch: [-1.1, .12, 1.9, .95], bag: [2.35, .16, 3.4, 1.12], bc: [2.35, .16, 3.4, 1.12], top: [.42, .1, 2.9, 1.2], tc: [.42, .1, 2.9, 1.2], two: [.42, .1, 2.9, 1.2] }, HOME = [FULL, TOP, TOP, FULL, FULL];
 
 export function makeWardrobe(G) {
-  const R = G.renderer, M = { on: false }; let S = null, cam, doll = null, l = standard(), tab = 0, fresh = false, wait = 0, clock = 0, hello = 0, lamp = 1, pinch = 0; const V = [...FULL], turn = { a: 0, h: 0, d: 1 }, ptr = new Map(); let to = FULL;
-  const pic = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x; };
+  const R = G.renderer, M = { on: false }; let S = null, cam, floor, due = null, doll = null, l = standard(), tab = 0, fresh = false, wait = 0, clock = 0, hello = 0, lamp = 1, pinch = 0; const V = [...FULL], turn = { a: 0, h: 0, d: 1 }, ptr = new Map(); let to = FULL;
+  const pic = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', { willReadFrequently: true }), w, h); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x; };
   function build() {
     S = new THREE.Scene(); cam = new THREE.PerspectiveCamera(30, 1, .1, 60);
     const E = new THREE.Scene(), box = (w, h, x, y, z, k, c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); E.add(m); }; E.background = new THREE.Color('#8f9aa8'); box(9, 6, 6, 5, -9, 3.2, '#fff1dc'); box(5, 8, -9, 3, -2, 1.7, '#cfe2ff'); box(30, 8, 0, -7, 0, .5, '#c9a077'); const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(E, .04).texture; pm.dispose(); E.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
@@ -27,13 +27,14 @@ export function makeWardrobe(G) {
       for (let i = 0; i < 700; i++) { const d = (i / 700) ** 2, y = z + 2 + d * (h - z); q.fillStyle = `rgba(255,214,160,${.2 * (1 - d) ** 2})`; q.fillRect((i * 733.7) % w, y, 8 + d * 40, 1); }
       for (const o of [0, w / 2]) { q.fillStyle = '#2a3548'; q.fillRect(o + w * .2, z - 5, w * .17, 8); q.fillRect(o + w * .235, z - 34, w * .034, 32); q.fillRect(o + w * .231, z - 37, w * .042, 5); q.fillRect(o + w * .262, z - 45, w * .011, 12); q.fillStyle = '#ffd99a'; q.fillRect(o + w * .249, z - 20, 5, 9); }
     }) })); back.position.y = 3.1; back.rotation.y = -.3; S.background = new THREE.Color('#0d2a47'); S.add(back);
-    const floor = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.56, .12, 64), new THREE.MeshStandardMaterial({ color: '#d9c7a6', roughness: .75, envMapIntensity: .5 })); floor.position.y = -.06; const edge = new THREE.Mesh(new THREE.TorusGeometry(1.5, .012, 8, 72).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23e' })); edge.position.y = .002;
+    floor = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.56, .12, 64), new THREE.MeshStandardMaterial({ color: '#d9c7a6', roughness: .75, envMapIntensity: .5 })); floor.position.y = -.06; const edge = new THREE.Mesh(new THREE.TorusGeometry(1.5, .012, 8, 72).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd23e' })); edge.position.y = .002;
     const shade = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: pic(128, 128, (q, w) => { const g = q.createRadialGradient(64, 64, 6, 64, 64, 62); g.addColorStop(0, 'rgba(20,12,6,.75)'); g.addColorStop(.45, 'rgba(20,12,6,.34)'); g.addColorStop(1, 'rgba(20,12,6,0)'); q.fillStyle = g; q.fillRect(0, 0, w, w); }) })); shade.position.y = .004; S.add(floor, edge, shade);
   }
 
   M.open = () => {
-    if (M.on) return; if (!S) build(); G.openPanel('heroP'); M.on = true; document.body.classList.add('shop', 'wardrobe'); l = unpack(myLook()); doll = avatar(myLook()); S.add(doll); fresh = false; wait = 0; clock = 0; hello = G.calm ? -9 : .5; lamp = R.toneMappingExposure; Object.assign(turn, { a: 0, h: 0, d: 1 }); to = HOME[tab]; V.splice(0, 4, ...to); page(); $('heroT').children[tab].focus({ focusVisible: false });
+    if (M.on) return; if (!S) build(); G.openPanel('heroP'); M.on = true; document.body.classList.add('shop', 'wardrobe'); l = unpack(myLook()); doll = avatar(myLook()); S.add(doll); const d = due = G.fitOut(S, [S]).then(() => { if (due === d) due = null; }); fresh = false; wait = 0; clock = 0; hello = G.calm ? -9 : .5; lamp = R.toneMappingExposure; Object.assign(turn, { a: 0, h: 0, d: 1 }); to = HOME[tab]; V.splice(0, 4, ...to); page(); $('heroT').children[tab].focus({ focusVisible: false });
   };
+  M.early = async () => { if (!S) build(); const d = avatar(myLook()); await G.fitOut(S, [S, d], true); bin(d); d.traverse(o => o.skeleton?.dispose()); };
   M.leave = () => { if (!M.on) return; M.on = false; keep(); document.body.classList.remove('shop', 'wardrobe'); ptr.clear(); R.toneMappingExposure = lamp; S.remove(doll); bin(doll); doll.traverse(o => o.skeleton?.dispose()); doll = null; };
   const keep = () => { wait = 0; const c = pack(l); if (c === myLook()) return; setLook(c); G.save.hero = c; G.store(); };
   // the figure on the stage changes at the next picture; the game, the save and the friends follow a moment later
@@ -71,7 +72,7 @@ export function makeWardrobe(G) {
   // ---------- one picture
   M.render = dt => {
     gamepad(); if (!M.on) return; clock += dt; if (fresh) { fresh = false; wear(doll, pack(l)); } if (wait > 0 && (wait -= dt) <= 0) keep();
-    doll.userData.idle(clock, 0); if (hello > -5) { hello -= dt; if (hello < 0) act(doll, 0, -hello, null, null); }
+    doll.visible = floor.visible = !due; doll.userData.idle(clock, 0); if (hello > -5) { hello -= dt; if (hello < 0) act(doll, 0, -hello, null, null); }
     const w = innerWidth, h = innerHeight, k = 1 - Math.exp(-dt * 5); for (let i = 0; i < 4; i++) V[i] += (to[i] - V[i]) * k; const A = $('heroA').getBoundingClientRect(), tall = w < h, fw = tall ? w : w - A.right, fh = tall ? A.top : h, a = V[0] + turn.a, hh = clamp(V[1] + turn.h, -.12, 1), d = V[2] * turn.d * clamp(.62 / (fw / fh), 1, 2);
     cam.aspect = w / h; cam.fov = 2 * Math.atan(Math.tan(.262) * h / fh) * 57.296; const cx = tall ? w / 2 : A.right + fw / 2, cy = tall ? fh * .52 : h * .5; cam.setViewOffset(w, h, w / 2 - cx, h / 2 - cy, w, h); cam.position.set(Math.sin(a) * Math.cos(hh) * d, Math.max(.06, V[3] + Math.sin(hh) * d), -Math.cos(a) * Math.cos(hh) * d); cam.lookAt(0, V[3], 0); cam.updateProjectionMatrix();
     R.toneMappingExposure = 1; const sh = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; if (!W.phone) stage.begin(R); R.render(S, cam); if (!W.phone) stage.end(R); R.shadowMap.autoUpdate = sh;

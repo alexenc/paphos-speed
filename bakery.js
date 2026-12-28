@@ -9,7 +9,7 @@ const rnd = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.54
 export const ROOM = { x: 60, y: -300, z: 0, w: 6.5, d: 5, h: 3.2, start: [.4, 3.9], x0: -6.3, x1: 6.3, z0: -4.8, z1: 4.55, cam: 2.7, blocks: [[-6.5, -5, -.9, -4.05], [-1.4, -5, 6.5, -2.3], [5.4, -2.3, 6.5, 1.5], [1.75, -.35, 3.45, 3.35], [-3.05, .1, -1.35, 3.4], [-6.5, -2.2, -3.6, -1.1], [-1.35, -1.75, -.55, .35], [-6.5, 1.0, -5.9, 3.6]] };
 export const atCounter = p => p.z - ROOM.z < -.95 && p.x - ROOM.x > -.6 && p.x - ROOM.x < 3.2, atExit = p => p.z - ROOM.z > 3.3;
 
-const tex = (w, h, f, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
+const tex = (w, h, f, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', { willReadFrequently: true }), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
 export function buildBakery(scene) {
   const root = new THREE.Group(), S = [], box = (w, h, d, c, x, y, z, rx = 0, ry = 0, rz = 0) => S.push([new THREE.BoxGeometry(w, h, d), c, at(x, y, z, rx, ry, rz)]); root.position.set(ROOM.x, ROOM.y, ROOM.z);
   const wood = '#c99a63', woodD = '#ab7c49', black = '#1d1e21', steel = '#b9bdc1', white = '#f4f2ec', { w: W, d: D, h: H } = ROOM;

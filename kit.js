@@ -1,6 +1,6 @@
 // Facade kit: real openings, arches, balconies, shutters, stone, metal and tiled roofs, built on the mapped footprints.
 // Everything is measured along the wall (s), up from the building's base (y) and out from the wall (o), in metres.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, drop, rnd, groundH, hitWalls, col, awnRoom } from './world.js';
 import { crease } from './sti.js';
 
@@ -16,17 +16,24 @@ export function inset(P, d) {                                             // mov
 }
 export const fillet = (P, i, r, n = 10) => { const p = P[i], a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length], u = [a[0] - p[0], a[1] - p[1]], v = [b[0] - p[0], b[1] - p[1]], lu = Math.hypot(...u), lv = Math.hypot(...v), k = Math.min(r, lu * .95, lv * .95), A = [p[0] + u[0] / lu * k, p[1] + u[1] / lu * k], B = [p[0] + v[0] / lv * k, p[1] + v[1] / lv * k], o = []; for (let j = 0; j <= n; j++) { const t = j / n; o.push([A[0] * (1 - t) ** 2 + 2 * p[0] * t * (1 - t) + B[0] * t * t, A[1] * (1 - t) ** 2 + 2 * p[1] * t * (1 - t) + B[1] * t * t]); } return o; };
 
+const f4 = [0, 0, 0, 0], id4 = [0, 0, 0, 0], PLAIN = [1, 3, 1];            // v() takes the numbers out at once, so one list serves all corners
 export class Kit {
   constructor(B) { this.B = B; this.sd = .5; }
   F(a, q, y) { const dx = q[0] - a[0], dz = q[1] - a[1], l = Math.hypot(dx, dz) || 1e-3; return { a, q, x: a[0], z: a[1], ux: dx / l, uz: dz / l, nx: dz / l, nz: -dx / l, l, y }; }
   // a frame standing free: centre, direction it faces (radians, 0 = north), width
   at(x, z, face, w, y) { const nx = Math.sin(face), nz = -Math.cos(face), ux = -nz, uz = nx; return { a: [x - ux * w / 2, z - uz * w / 2], x: x - ux * w / 2, z: z - uz * w / 2, ux, uz, nx, nz, l: w, y }; }
   pt(F, s, o) { return [F.x + F.ux * s + F.nx * o, F.z + F.uz * s + F.nz * o]; }
-  q(F, P, N, c, k = 15, uv, d = [1, 3, 1]) { const nx = F.ux * N[0] + F.nx * N[2], nz = F.uz * N[0] + F.nz * N[2], B = this.B, id = P.map((p, i) => B.v(F.x + F.ux * p[0] + F.nx * p[2], F.y + p[1], F.z + F.uz * p[0] + F.nz * p[2], nx, N[1], nz, c, [uv ? uv[i][0] : p[0], uv ? uv[i][1] : p[1], k, this.sd], d)); if (id.length === 3) B.i.push(...id); else B.quad(...id); }
+  q(F, P, N, c, k = 15, uv, d = [1, 3, 1]) { const nx = F.ux * N[0] + F.nx * N[2], nz = F.uz * N[0] + F.nz * N[2], B = this.B, n = P.length; f4[2] = k; f4[3] = this.sd; for (let i = 0; i < n; i++) { const p = P[i], t = uv ? uv[i] : p; f4[0] = t[0]; f4[1] = t[1]; id4[i] = B.v(F.x + F.ux * p[0] + F.nx * p[2], F.y + p[1], F.z + F.uz * p[0] + F.nz * p[2], nx, N[1], nz, c, f4, d); } if (n === 3) B.i.push(id4[0], id4[1], id4[2]); else B.quad(id4[0], id4[1], id4[2], id4[3]); }
+  // the same for the usual rectangles, without a list for every corner: a town has millions of them. a..d: along, up and out of the wall for each corner, with its place in the pattern
+  r(F, nx, ny, nz, c, k, d, a0, a1, a2, u0, v0, b0, b1, b2, u1, v1, c0, c1, c2, u2, v2, d0, d1, d2, u3, v3) {
+    const B = this.B, x = F.x, y = F.y, z = F.z, ux = F.ux, uz = F.uz, ox = F.nx, oz = F.nz; f4[2] = k; f4[3] = this.sd;
+    f4[0] = u0; f4[1] = v0; const a = B.v(x + ux * a0 + ox * a2, y + a1, z + uz * a0 + oz * a2, nx, ny, nz, c, f4, d); f4[0] = u1; f4[1] = v1; const b = B.v(x + ux * b0 + ox * b2, y + b1, z + uz * b0 + oz * b2, nx, ny, nz, c, f4, d);
+    f4[0] = u2; f4[1] = v2; const e = B.v(x + ux * c0 + ox * c2, y + c1, z + uz * c0 + oz * c2, nx, ny, nz, c, f4, d); f4[0] = u3; f4[1] = v3; B.quad(a, b, e, B.v(x + ux * d0 + ox * d2, y + d1, z + uz * d0 + oz * d2, nx, ny, nz, c, f4, d));
+  }
   front(F, s0, s1, y0, y1, o, c, k, d, u0 = 0, v0 = 0) { if (s1 - s0 < .01 || y1 - y0 < .01) return; const e = .004; s0 -= e; s1 += e; y0 -= e; y1 += e;   // neighbours overlap a little: no pinholes along the seams
-    this.q(F, [[s0, y0, o], [s0, y1, o], [s1, y1, o], [s1, y0, o]], [0, 0, 1], c, k, [[s0 - u0, y0 - v0], [s0 - u0, y1 - v0], [s1 - u0, y1 - v0], [s1 - u0, y0 - v0]], d); }
-  side(F, s, y0, y1, o0, o1, c, k, dir, d, v0 = 0) { this.q(F, [[s, y0, o0], [s, y1, o0], [s, y1, o1], [s, y0, o1]], [dir, 0, 0], c, k, [[0, y0 - v0], [0, y1 - v0], [Math.abs(o1 - o0), y1 - v0], [Math.abs(o1 - o0), y0 - v0]], d); }
-  flat(F, s0, s1, y, o0, o1, c, k, dir = 1) { this.q(F, [[s0, y, o0], [s0, y, o1], [s1, y, o1], [s1, y, o0]], dir > 0 ? [0, 1, 0] : [0, -.3, .95], c, k, [[s0, o0], [s0, o1], [s1, o1], [s1, o0]]); }
+    this.r(F, F.nx, 0, F.nz, c, k ?? 15, d || PLAIN, s0, y0, o, s0 - u0, y0 - v0, s0, y1, o, s0 - u0, y1 - v0, s1, y1, o, s1 - u0, y1 - v0, s1, y0, o, s1 - u0, y0 - v0); }
+  side(F, s, y0, y1, o0, o1, c, k, dir, d, v0 = 0) { const w = Math.abs(o1 - o0); this.r(F, F.ux * dir, 0, F.uz * dir, c, k ?? 15, d || PLAIN, s, y0, o0, 0, y0 - v0, s, y1, o0, 0, y1 - v0, s, y1, o1, w, y1 - v0, s, y0, o1, w, y0 - v0); }
+  flat(F, s0, s1, y, o0, o1, c, k, dir = 1) { const n = dir > 0 ? 0 : .95; this.r(F, F.nx * n, dir > 0 ? 1 : -.3, F.nz * n, c, k ?? 15, PLAIN, s0, y, o0, s0, o0, s0, y, o1, s0, o1, s1, y, o1, s1, o1, s1, y, o0, s1, o0); }
   box(F, s0, s1, y0, y1, o0, o1, c, k = 15, skip = '') { this.front(F, s0, s1, y0, y1, o1, c, k); if (!skip.includes('t')) this.flat(F, s0, s1, y1, o0, o1, c, k === 42 || k === 41 ? 15 : k, 1); if (!skip.includes('b')) this.flat(F, s0, s1, y0, o0, o1, c, 15, -1); if (!skip.includes('s')) { this.side(F, s0, y0, y1, o0, o1, c, k, -1); this.side(F, s1, y0, y1, o0, o1, c, k, 1); } if (skip.includes('+')) this.q(F, [[s0, y0, o0], [s0, y1, o0], [s1, y1, o0], [s1, y0, o0]], [0, 0, -1], c, k); }
   arc(h) { const m = (h.a + h.b) / 2, r = (h.b - h.a) / 2, y = h.d - h.arch, o = []; for (let i = 0; i <= arcN; i++) { const t = Math.PI * (1 - i / arcN); o.push([m + Math.cos(t) * r, y + Math.sin(t) * h.arch]); } return o; }
   // one wall panel with one opening (a..b along, c..d up; arch = rise of the curved head), its reveals D deep
@@ -119,7 +126,7 @@ export class Kit {
 
 // ---------- lettering atlas
 export function buildText(scene) {
-  if (!TX.length) return; const S = W.phone ? 1536 : 2048, R = W.phone ? 48 : 64, cv = document.createElement('canvas'); cv.width = S; cv.height = S * 2; const g = cv.getContext('2d'); g.textBaseline = 'middle'; g.textAlign = 'center'; let x = 0, y = 0; const seen = new Map(), P = [], U = [], N = [], I = [];
+  if (!TX.length) return; const S = W.phone ? 1536 : 2048, R = W.phone ? 48 : 64, cv = document.createElement('canvas'); cv.width = S; cv.height = S * 2; const g = cv.getContext('2d', { willReadFrequently: true }); g.textBaseline = 'middle'; g.textAlign = 'center'; let x = 0, y = 0; const seen = new Map(), P = [], U = [], N = [], I = [];
   for (const t of TX) {
     const key = [t.str, t.c, t.bg, t.f, t.w && (t.w / t.h).toFixed(2)].join('|'); let u = seen.get(key);
     if (!u) { const px = Math.round(R * (t.bg ? .62 : .9)), f = t.f.replace('1em', px + 'px'); g.font = f; const tw = g.measureText(t.str).width + R * t.pad; let w = Math.min(S, Math.ceil(t.w ? t.w / t.h * R : tw)); if (x + w > S) { x = 0; y += R + 2; } if (y + R > S * 2) { console.warn('atlas full', t.str); continue; }

@@ -1,6 +1,6 @@
 // The paintball field on the open plot south-east of the stadium roundabout: nets, bunkers, huts and the gate. Everything solid is a convex block,
 // so that a paintball, a look and a step all meet the same shape. u runs across the field (east), v along it (south), in metres from its middle.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, groundH, hashWall, hitWalls } from './world.js';
 import { merge, at } from './cars.js';
 
@@ -49,26 +49,28 @@ export function ray(px, py, pz, dx, dy, dz, only) {
 export const clear = (a, b) => !ray(a[0], a[1], a[2], b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 
 // ---------- the ways over the field, for the computer players: squares of a metre
-const NX = HW * 2, NZ = HL * 2, free = new Uint8Array(NX * NZ); export const COVER = [];
+const NX = HW * 2, NZ = HL * 2, free = new Uint8Array(NX * NZ), COVER = [];
 export const cell = (x, z) => { const i = Math.floor(x - CX + HW), j = Math.floor(z - CZ + HL); return i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : j * NX + i; }, spot = k => [CX - HW + k % NX + .5, CZ - HL + Math.floor(k / NX) + .5];
-function survey() {
+let surveyed = false; export const cover = () => { survey(); return COVER; };
+function survey() {                                                       // takes a quarter of a second, so not before somebody plays here
+  if (surveyed) return; surveyed = true;
   for (let k = 0; k < NX * NZ; k++) { const [x, z] = spot(k); free[k] = inField(x, z, .9) && !hitWalls(x, z, .62, groundH(x, z)) && !SOLID.some(S => S.P.every(p => p[0] * x + p[1] * (groundH(x, z) + .6) + p[2] * z < p[3])) ? 1 : 0; }
   for (let k = 0; k < NX * NZ; k++) if (free[k]) { const [x, z] = spot(k); let near = false; for (const S of SOLID) if (hypot(S.c.x - x, S.c.z - z) < S.r + 1.1 && S.r < 5) { near = true; break; } if (near) COVER.push(k); }
 }
 const from = new Int32Array(NX * NZ), queue = new Int32Array(NX * NZ);
 export function path(x0, z0, x1, z1) {                                    // around everything, or null
-  const near = k => { if (k < 0) return -1; if (free[k]) return k; for (let r = 1; r < 5; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const q = k + j * NX + i; if (q >= 0 && q < NX * NZ && free[q] && Math.abs(q % NX - k % NX) <= r) return q; } return -1; }, a = near(cell(x0, z0)), b = near(cell(x1, z1)); if (a < 0 || b < 0) return null;
+  survey();   const near = k => { if (k < 0) return -1; if (free[k]) return k; for (let r = 1; r < 5; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const q = k + j * NX + i; if (q >= 0 && q < NX * NZ && free[q] && Math.abs(q % NX - k % NX) <= r) return q; } return -1; }, a = near(cell(x0, z0)), b = near(cell(x1, z1)); if (a < 0 || b < 0) return null;
   from.fill(-1); from[b] = b; let h = 0, t = 0; queue[t++] = b; while (h < t && from[a] < 0) { const k = queue[h++], i = k % NX; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { if (i + di < 0 || i + di >= NX) continue; const q = k + dj * NX + di; if (q < 0 || q >= NX * NZ || !free[q] || from[q] >= 0 || di && dj && !(free[k + di] && free[k + dj * NX])) continue; from[q] = k; queue[t++] = q; } }
   if (from[a] < 0) return null; const L = []; for (let k = a; ; k = from[k]) { L.push(spot(k)); if (k === b) break; } const O = [L[0]]; for (let i = 0; i < L.length - 1;) { let j = Math.min(L.length - 1, i + 14); while (j > i + 1 && !open(L[i], L[j])) j--; O.push(L[i = j]); } return O;
 }
 function open(a, b) { const l = hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l * 2.5); for (let i = 1; i < n; i++) for (const s of [-.3, .3]) if (!free[cell(a[0] + (b[0] - a[0]) * i / n - (b[1] - a[1]) / l * s, a[1] + (b[1] - a[1]) * i / n + (b[0] - a[0]) / l * s)]) return false; return true; }
-export const isFree = (x, z) => { const k = cell(x, z); return k >= 0 && !!free[k]; };
+export const isFree = (x, z) => { survey(); const k = cell(x, z); return k >= 0 && !!free[k]; };
 
 // ---------- before the city is planted: no trees, bushes or parked cars on the field
 export function prepareField() { const old = W.raceway, on = (x, z) => Math.abs(x - CX) < HW + 4 && z > CZ - HL - 13 && z < CZ + HL + 4; W.raceway = (x, z) => on(x, z) || !!old?.(x, z); const ok = q => !on(q[0] / 10, q[1] / 10); W.trees = W.trees.filter(ok); W.parked = W.parked.filter(ok); }
 
 const INK = ['#d9342b', '#1f66d6', '#f0b416'], DARK = ['#a3221b', '#15499c', '#bd8a0c'];
-function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return [c.getContext('2d'), t]; }
+function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return [c.getContext('2d', { willReadFrequently: true }), t]; }
 let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
 export function buildField(scene, splat) {
@@ -120,7 +122,6 @@ export function buildField(scene, splat) {
   // floodlights at night
   for (const [u, v] of poles) if (Math.abs(u) > HW - 1 && Math.abs(v) < HL - 1) for (const k of [4, 13]) (W.lamps2 ||= []).push([CX + u - Math.sign(u) * k, CZ + v, 0]);
   for (let i = 0; i < 26; i++) (W.lamps2 ||= []).push([CX - 14 + i % 3 * 14, CZ - 42 + Math.floor(i / 3) * 10.5, 0]);
-  survey();
   // splashes from earlier games
   for (let i = 0; i < 260; i++) { const u = (rnd() - .5) * 50, v = (rnd() - .5) * 88, a = rnd() * 6.283, x = CX + u, z = CZ + v, y = groundH(x, z) + .5 + rnd() * 1.2, h = ray(x, y, z, cos(a) * 14, 0, sin(a) * 14); if (h) splat(x + cos(a) * 14 * h.t, y, z + sin(a) * 14 * h.t, h.n, [...INK, '#2fae5b', '#e8468f', '#ff7a1a'][i % 6], true); }
 }

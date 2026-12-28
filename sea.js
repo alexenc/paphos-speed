@@ -1,6 +1,6 @@
 // The sea: water colour from the depth (guessed from the distance to the shore), waves in four sizes, the real sky mirrored in it,
 // sun glitter, light nets on the sand and foam where the swell breaks.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { patch } from './world.js';
 
 // distance to the nearest land, in metres, on a grid (P. Felzenszwalb and D. Huttenlocher, 2004)

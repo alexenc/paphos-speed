@@ -1,6 +1,6 @@
 // The panel tools for all cars: smooth curves, surfaces from rows of points, rounded boxes and plates, and cutting lamps, windows and flaps
 // out of a finished surface. The cars themselves are in impreza.js and in the files that use coachwork.js. Front points to -Z.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 
 const V3 = THREE.Vector3, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const curve = K => z => { if (z <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (z <= K[i][0]) { const t = (z - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return lerp(K[i - 1][1], K[i][1], t); } return K[K.length - 1][1]; };
@@ -32,7 +32,7 @@ const join = L => { const G = L.map(([g, m]) => { g = g.index ? g.toNonIndexed()
 // a box with chamfered edges, so every trim part catches the light
 function cbox(w, h, d, b = .012) { b = Math.min(b, w / 2.2, h / 2.2, d / 2.2); const s = new THREE.Shape(), x = w / 2 - b, y = h / 2 - b; s.moveTo(-x, -y); s.lineTo(x, -y); s.lineTo(x, y); s.lineTo(-x, y); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelThickness: b, bevelSize: b, bevelSegments: 1 }); g.translate(0, 0, -d / 2 + b); g.deleteAttribute('uv'); return g; }
 function plate(pts, d, b = .008) { const s = new THREE.Shape(pts.map(q => new THREE.Vector2(...q))), g = new THREE.ExtrudeGeometry(s, { depth: d, bevelThickness: b, bevelSize: b, bevelSegments: 1, curveSegments: 10 }); g.translate(0, 0, -d / 2); g.deleteAttribute('uv'); return g; }
-const canvasTex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const canvasTex = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', { willReadFrequently: true }), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 const spline = (P, n) => new THREE.CatmullRomCurve3(P.map(([x, z]) => new V3(x, 0, z)), false, 'centripetal').getSpacedPoints(n).map(p => [p.x, p.z]);
 

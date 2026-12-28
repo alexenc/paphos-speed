@@ -1,7 +1,7 @@
 // The municipal baths and the seafront around them, from photos (paphoslife.com 2022 to 2026, a drone picture among them) and a street picture:
 // the sea pool behind its wall, the bathing platforms, the covered bays, the restaurant on the water, the wave-pattern floor,
 // the stepped terraces, the pebble beach, the changing rooms, and the buildings behind: Alea, Caffè Nero, the apartments and Tea for Two.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, rnd, groundH, inPoly, hashWall, isLand } from './world.js';
 import { C, ccw, inset, boulder } from './kit.js';
 import { REAL, CUSTOM } from './real.js';

@@ -1,6 +1,6 @@
 // Beerus, the black and white cat who runs the Mansion of Stavroula in Konia. Two of him: sitting on his chair at the entrance, and at the wheel of his car.
 // makeBeerus() gives { cat, seat, pose }. cat: origin on the ground under the chair, looks along -z. seat: origin at the hips, -z ahead, fits the Colt.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W } from './world.js';
 import { cap, join, surface } from './blob.js';
 

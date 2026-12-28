@@ -1,6 +1,6 @@
 // The "I ♥ PAFOS" letters at the top of the seafront: big rounded white letters and a red heart, the design we chose,
 // in the surroundings of two photos from 2025: a white planter with red geraniums, a slatted bench, bollards and palms.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, groundH, hashWall, rnd } from './world.js';
 import { C } from './kit.js';
 import { plantGeo, foliage, fit } from './trees.js';
@@ -27,7 +27,7 @@ export function lovePafos(K, palm) {
   bar(0, L, -.11, .22, -.5, wall, '#f1eee6'); bar(0, L, -deep + .1, .2, -.5, wall, '#efece4'); for (const s of [.1, L - .1]) { const p = at(s, -deep / 2); K.geo(new THREE.BoxGeometry(.2, wall + .5, deep), M4(p.x, y + (wall - .5) / 2, p.z, p.th), C['#efece4']); } bar(.16, L - .16, -deep / 2, deep - .3, -.4, wall - .1, '#5d4a36');
   // geraniums: leaves below, red heads on top
   { const P = []; let r = 0; for (let s = .36; s < L - .28; s += .24) for (const o of [-.42, -.82, -1.24]) { const j = r++, p = at(s + (rnd(j, 1) - .5) * .16, o + (rnd(j, 2) - .5) * .16); P.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x, y + wall - .1, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rnd(j, 3) * 6.28, 0)), new THREE.Vector3().setScalar(.95 + rnd(j, 4) * .45))); }
-    const m = fit({ m: new THREE.InstancedMesh(plantGeo('geran'), foliage(), P.length) }).m; P.forEach((q, i) => m.setMatrixAt(i, q)); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); W.scene.add(m); }
+    W.geraniums = P.flatMap(q => q.elements); }                        // planted by `bloom`: the bed itself may have been built on another core
   // slatted bench on dark brackets, along the wall
   const b0 = 1.5, b1 = L - .35; for (let i = 0; i < 6; i++) bar(b0, b1, .07 + i * .08, .062, .41, .455, i % 2 ? '#8a5a3c' : '#7d5035'); bar(b0, b1, .5, .03, .33, .41, '#2b2b2d'); for (let s = b0 + .1; s < b1; s += 1.45) { const p = at(s, .24); K.geo(new THREE.BoxGeometry(.05, .08, .5), M4(p.x, y + .37, p.z, p.th), C['#2b2b2d']); }
   // the letters, read from the road, on a white base that rises out of the flowers
@@ -38,3 +38,4 @@ export function lovePafos(K, palm) {
   for (const [x, z] of [[-298.9, 1106.9], [-302.2, 1107.8], [-305.6, 1108.5], [-309, 1108.2]]) { const g = new THREE.CylinderGeometry(.062, .062, 1, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > .4) p.setY(i, .5 + p.getX(i) * .8); g.computeVertexNormals(); K.geo(g, M4(x, groundH(x, z) + W.up(x, z) + .48, z, 1), C['#b9bdc0']); }
   const e = [at(0, .55), at(L * .54, .55), at(L, .55), at(L, -deep), at(L * .54, -deep), at(0, -deep)].map(p => [p.x, p.z]); e.forEach((p, i) => hashWall(p, e[(i + 1) % e.length])); for (const [x, z] of [[-298.4, 1113.4], [-301.8, 1114.6]]) palm(x, z);
 }
+export function bloom(scene) { const L = W.geraniums; if (!L) return; const m = fit({ m: new THREE.InstancedMesh(plantGeo('geran'), foliage(), L.length / 16) }).m; m.instanceMatrix.array.set(L); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m); }

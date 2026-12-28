@@ -15,6 +15,7 @@ import { makeWagon } from './wagon.js';
 import { makeDriver } from './driver.js';
 import { isHex } from './mixer.js';
 import { onLook } from './avatar.js';
+import { fewer } from './lean.js';
 
 export const RIDES = {
   sti: { make: makeSTI, name: 'Subaru Impreza WRX STI', short: '2002 WRX STI', year: 2002, facts: ['265 hp, 2.0 turbo flat four', 'Four-wheel drive, 1,470 kg'], accel: 5.5, top: 244, feel: 'Steady, and the gas pulls it through bends' },
@@ -47,7 +48,7 @@ export function build(kind) {
     if (!seen.has(q) && q.isMeshStandardMaterial) { seen.add(q); q.defines.STICK = 1; if (q.clearcoat && q.metalness > .05 && !q.transparent && q.emissive.getHex() === 0) paint(q); }
     if (q.name === 'mirror') { o.geometry.computeBoundingBox(); glass.push(o); }
   });
-  m.mirrors = glass; m.group.rotation.order = 'YXZ'; m.driver = makeDriver(m); return m;
+  fewer(m); m.mirrors = glass; m.group.rotation.order = 'YXZ'; m.driver = makeDriver(m); return m;
 }
 // car paint: a coloured base with fine metal flakes under clear lacquer
 function paint(q) {

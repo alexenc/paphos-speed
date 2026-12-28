@@ -1,7 +1,7 @@
 // The two squares of the old town, from street pictures and the pictures of paphoslife.com (2017 to 2024, two drone pictures among them):
 // the terrace with the round Caffè Nero, its curved canopy, the glass lift and the Ottoman baths below it,
 // and Kennedy Square with its bent masts, and across the road the marble pool and the long fountain in front of the old police station.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, rnd, groundH, inPoly, hashWall, hitWalls, nearRoad } from './world.js';
 import { C, ccw, inset } from './kit.js';
 import { CUSTOM } from './real.js';
@@ -56,7 +56,7 @@ function slabBench(K, x, z, a, l = 4.2) { const y = groundH(x, z); G(K, box(l, .
 // a loop of marble, w wide and h high, turned by a: an empty picture frame standing in the water
 function frame(K, x, z, a, w, h, y) { const t = .17, d = .2, c = '#f4f3f0'; for (const s of [-1, 1]) G(K, box(t, h, d), M4(x + Math.cos(a) * s * (w - t) / 2, y + h / 2, z + Math.sin(a) * s * (w - t) / 2, 0, -a), c, 40); G(K, box(w, t, d), M4(x, y + h - t / 2, z, 0, -a), c, 40); if (h > 1.4) G(K, box(w, t, d), M4(x, y + .3, z, 0, -a), c, 40); }
 // jets of water: beads that rise and fall. Only moved while the player is near
-const JETS = []; let beads = null, bead = 0;
+const JETS = W.jetsAt = []; let beads = null, bead = 0;
 const jet = (x, z, y, h) => JETS.push([x, y, z, h]);
 export function buildJets(scene) { const per = W.phone ? 7 : 12, n = JETS.length * per, m = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: '#e9f1f3' }), n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.visible = false; m.castShadow = false; scene.add(m); beads = { m, per, x: 283, z: -1043 }; const X = new THREE.Matrix4(); W.jets = (px, pz, dt) => { m.visible = (px - beads.x) ** 2 + (pz - beads.z) ** 2 < 170 * 170; if (!m.visible) return; bead += dt; let i = 0; for (const [x, y, z, h] of JETS) for (let j = 0; j < per; j++) { const T0 = 2 * Math.sqrt(2 * h / 9.8), t = ((bead + j * T0 / per + x) % T0), v = Math.sqrt(2 * 9.8 * h), hh = v * t - 4.9 * t * t, r = .035 + .02 * (t / T0), o = (rnd(j, i) - .5) * .12 * t; X.makeScale(r, r * 2.4, r); X.setPosition(x + o, y + hh, z + o * .7); m.setMatrixAt(i++, X); } m.instanceMatrix.needsUpdate = true; }; }
 

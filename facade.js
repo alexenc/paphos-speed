@@ -1,14 +1,14 @@
 // Buildings: every wall carries real measurements (metres along, metres up), and the shader draws windows that are
 // really set back into it: reveals, frames, shutters, curtains, reflections, and rooms behind the shop windows.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, rnd, groundH, hashWall, hitWalls, patch, col, ring, awnRoom } from './world.js';
 import { Kit, C as KC, TX, inset, buildText } from './kit.js';
 import { REAL, CUSTOM, autoStyle, inZone, seen } from './real.js';
 import { GONE } from './sites.js';
 import { buildCustom, extras } from './custom.js';
-import { Wall, CITY, packed } from './cells.js';
+import { Wall, CITY, packed, cellsOf } from './cells.js';
 import { buildYards } from './yards.js';
-import { turn } from './loading.js';
+import { bloom } from './love.js';
 
 export const sky = { hor: { value: new THREE.Color('#c4dcea') }, top: { value: new THREE.Color('#2f74c4') }, sun: { value: new THREE.Vector3(0, 1, 0) } };
 const WALLS = { 0: ['#f1e8d6', '#f6f1e7', '#ecd9b6', '#e9c79c', '#f3dfc2', '#e2c49a', '#f0d2b4', '#e7e2d6'], 1: ['#f4eee1', '#efe3cb', '#e8d3ae', '#f7f3ea', '#e4c8a2', '#efd4b0', '#e9ddc8', '#f0e0c4', '#dfbf98'], 2: ['#ebe2d2', '#dcd3c5', '#f1eadc', '#cfc7ba', '#e2c9a2'], 3: ['#f6f0e4', '#efdcbc', '#f8f4ec', '#ecd2ac', '#f3e6cf'], 4: ['#cbc8c0', '#b9bdbf', '#d6cfc0'], 5: ['#dcc08c', '#d3b67e'], 6: ['#d8d8d4'] };
@@ -85,7 +85,7 @@ REALHOOKif(kd<5.5){ vec3 wall=diffuseColor.rgb; { float mx=max(wall.r,max(wall.g
  if(kd<.5){ hw=.52+.25*step(.5,cc); y0=.95;y1=2.15; if(ce.y<.5&&r>.78){hw=.55;y0=.02;y1=2.2;door=true;} }
  else if(kd<1.5){ if(cc>.62){hw=.5;y0=1.;y1=2.15;} else {hw=min(bw*.38,1.25);y0=.06;y1=2.25;} }
  else if(kd<2.5){ hw=bw*.5-.13;y0=ce.y<.5?.12:.85;y1=fh-.55;D=.12; } else if(kd<3.5){ hw=bw*.4;y0=.06;y1=2.3; } else if(kd<4.5){ hw=bw*.32;y0=fh*.62;y1=fh*.84; } else { hw=.3;y0=fh*.3;y1=fh*.78;D=.35; }
- y1=min(y1,fh-.3); vec2 a=vec2(cx-hw,y0),b=vec2(cx+hw,y1); float ok=step(0.,P.y)*step(P.y,vN2.x*0.+gFl*fh); float m=rect(q,a,b,w)*ok;
+ y1=min(y1,fh-.3); vec2 a=vec2(cx-hw,y0),b=vec2(cx+hw,y1); float ok=step(0.,P.y)*step(P.y,gFl*fh); float m=rect(q,a,b,w)*ok;
  float band=kd>.5&&kd<3.5&&sf<.6?aa(fh-.26,fh+.1,q.y,w)*ok:0.; wall=mix(wall,mix(wall*1.12,vec3(.9,.88,.83),.55),band*.8); wall*=1.-.25*aa(fh-.32,fh-.26,q.y,w)*step(.01,band+aa(fh-.32,fh-.26,q.y,w))*step(.5,kd)*step(kd,3.5)*step(sf,.6)*lod;
  float sur=(kd<3.5&&sg<.5)?rect(q,a-vec2(.13,.0),b+vec2(.13,.13),w)*ok:0.; wall=mix(wall,sg<.25?vec3(.9,.88,.84):wall*.86,sur*(1.-m)*.85);
  float sill=y0>.3?rect(q,vec2(a.x-.1,a.y-.08),vec2(b.x+.1,a.y),w)*ok:0.; wall=mix(wall,vec3(.86,.83,.77),sill); if(y0>.3){ wall*=1.-.35*rect(q,vec2(a.x-.1,a.y-.2),vec2(b.x+.1,a.y-.08),w+.02)*ok; wall*=1.-.13*rect(q,vec2(a.x-.05,-.1),vec2(b.x+.05,a.y-.1),.06)*vn(vec2(P.x*9.,P.y*.7),9.)*ok; }
@@ -108,7 +108,6 @@ REALHOOKif(kd<5.5){ vec3 wall=diffuseColor.rgb; { float mx=max(wall.r,max(wall.g
    g=mix(gl,fc,max(fr,bs)); vec2 s2=h+SL*D; if(ndl>.02&&(s2.y>b.y||s2.x<a.x||s2.x>b.x))g*=.72; float gg=m*(1.-max(fr,bs)); gE=rm*(.13+uNight*.18)*(1.-F)*gg; gMk=F*gg*(1.-uNight*.85); g=mix(g,g*.30,gg); } }
  diffuseColor.rgb=mix(wall*mix(.75,1.,smoothstep(0.,.5,P.y)),g,m);
 } else if(kd<8.5&&kd>7.5){ float s=fract(P.x*3.6),t=fract(P.y*2.8),ff=clamp(1.-length(cameraPosition-vW)/110.,0.,1.); diffuseColor.rgb*=1.-ff*(.34*smoothstep(.5,.95,abs(s-.5)*2.)+.22*step(t,.13)); diffuseColor.rgb*=.78+.3*h21(floor(vec2(P.x*3.6,P.y*2.8)))*ff+.15*(1.-ff)+.2*vn(vW.xz*1.1,1.1);
-} else if(kd>11.5&&kd<12.5){ float bar=step(abs(fract(P.x/.12)-.5),.13); float rail=step(.93,P.y)+step(P.y,.09); if(rail<.5){ if(w<.016){ if(bar<.5)discard; } else diffuseColor.a=mix(bar,.27,clamp((w-.016)*70.,0.,1.)); }
 } else if(kd>12.5&&kd<13.5){ float rail=step(.96,P.y); { float mk=max(rail,step(abs(fract(P.x/1.3)-.5),.02)),Fg=.10+.8*pow(1.-ndv,4.); diffuseColor.rgb=mix(vec3(.20,.30,.31)*(1.-Fg),vec3(.62),mk); gMk=Fg*(1.-mk); }
 } else if(kd>13.5&&kd<14.5){ float s=step(.5,fract(P.x/.42)); if(sf<.6)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.88,.86,.8),s); diffuseColor.rgb*=.88+.14*vn(P*4.,4.);
 } else diffuseColor.rgb*=.84+.26*vn(vW.xz*.7,0.7);
@@ -122,9 +121,6 @@ const REALK = `if(kd>39.5){ vec3 c=diffuseColor.rgb; float al=vW.x*.71+vW.z*.71,
  else if(kd<44.5){ float s=fract(P.y/.17),l2=clamp(1.4-fwP.y/.17*1.6,0.,1.); c*=mix(.8,.5+.62*smoothstep(0.,.35,s)*(1.-smoothstep(.85,1.,s)),l2)*(.88+.24*vn(vec2(P.x*1.2,P.y*30.),30.)*lod+.12*(1.-lod)); }
  else if(kd<45.5){ float s=fract(P.y/.075),l2=clamp(1.3-fwP.y/.075*2.,0.,1.); c*=mix(.86,.66+.42*s,l2); }
  else if(kd<46.5){ vec2 st=vec2(P.x/.17,P.y/.09); st.x+=h21(vec2(floor(st.y),1.))*3.; c*=.62+.5*h21(floor(st))*lod+.25*(1.-lod); c*=.8+.4*vn(vec2(P.x*3.,P.y*.35+uTime*.0),3.); gE=vec3(.05,.055,.06)*step(.72,vn(vec2(P.x*9.,P.y*.9+uTime*2.2),9.))*step(1.5,bw); }
- else if(kd<47.5){ vec2 g=P/.24; g.x+=.5*mod(floor(g.y),2.); vec2 f=fract(g)-.5; float e=step(P.y,.05)+step(.93,fract(P.y)*step(P.y,1.01)); if(w<.05&&length(f)<.36&&e<.5)discard; if(w>=.05)c*=.72; }
- else if(kd<49.5){ float x=abs(fract(P.x/.24)-.5)*.24,y=P.y,r=.026+.055*exp(-pow((y-.34)*5.2,2.))+.02*exp(-pow((y-.72)*14.,2.)); if(y<.94&&y>.08){ if(w<.035){ if(x>r)discard; c*=1.-.45*smoothstep(.2,1.,x/r); } else diffuseColor.a=.55; } }
- else if(kd<50.5){ float s=fract(P.x/.34); if(w<.05){ if(s>.32)discard; } else diffuseColor.a=.38; }
  else if(kd<51.5){ vec2 g=vec2(P.x/2.4,P.y/.95),f=min(fract(g),1.-fract(g))*vec2(2.4,.95); c*=.92+.1*h21(floor(g))+.06*n; c*=1.-.35*lod*(1.-smoothstep(.006,.014+w,min(f.x,f.y))); c*=.95; if(abs(N.y)<.5)gMk=.03+.4*pow(1.-ndv,4.); }
  else if(kd<52.5){ vec2 g=P/vec2(.26,.13); g.x+=h21(vec2(floor(g.y),2.))*.6+.5*mod(floor(g.y),2.); vec2 f=min(fract(g),1.-fract(g)); c*=.72+.45*h21(floor(g))*lod+.22*(1.-lod); c*=1.-.35*lod*(1.-smoothstep(.02,.1,min(f.x,f.y))); }
  else if(kd<53.5){ c=mix(vec3(.05,.42,.52),vec3(.35,.8,.85),vn(vW.xz*1.6+uTime*.5,1.6)*.6); vec3 wn=normalize(vec3((textureLod(tWater,vW.xz*.23+uTime*.02,gL+.82).rg-.5)*.22,1.).xzy); gMn=wn; float Fw=.02+.9*pow(1.-max(-dot(V,wn),.05),5.); float net=pow(1.-min(1.,abs(textureLod(tWater,vW.xz*.12+uTime*.011,gL-.1).b-textureLod(tWater,vW.zx*.10-uTime*.013,gL-.3).b)*5.),3.); c=(sd>.995?vec3(.27,.34,.36):vec3(.07,.40,.50))*(.8+.7*net); gMk=Fw; gE=vec3(.0,.10,.13)*uNight; }
@@ -134,12 +130,38 @@ const REALK = `if(kd>39.5){ vec3 c=diffuseColor.rgb; float al=vW.x*.71+vW.z*.71,
  else { float a=vn(vW.xz*.4,0.4),b=vn(vW.xz*9.,9.),gg=smoothstep(.0,.06,c.g-max(c.r,c.b)); if(gg>0.){ vec3 gt=mix(textureGrad(tGrass,vW.xz*.33,gDx*.33,gDz*.33).rgb,textureGrad(tGrass,vec2(vW.x*.8-vW.z*.6,vW.x*.6+vW.z*.8)*.083,gDx*.083,gDz*.083).rgb,.4)/vec3(.074,.125,.016); c=mix(c,mix(vec3(.105,.165,.032),vec3(.17,.19,.055),a)*mix(vec3(1.),gt,.8),gg*(abs(N.y)>.5?1.:.6)); } c*=.72+.3*a+.3*b*lod+.15*(1.-lod); }
  diffuseColor.rgb=clamp(c,0.,1.); 
 } else `;
+// what has holes: railings (12), pierced blocks (47), balusters (49) and grilles (50). They are a mesh of their own (CUT in cells.js), and with a shader of their own instead of the whole wall shader Windows is done with it in half a second instead of six
+const HOLES = `float kd=vK.x; vec2 P=vF,fwP=fwidth(P); float w=max(fwP.x,fwP.y)*.6+.0015; vec3 c=diffuseColor.rgb;
+if(kd<12.5){ float bar=step(abs(fract(P.x/.12)-.5),.13); float rail=step(.93,P.y)+step(P.y,.09); if(rail<.5){ if(w<.016){ if(bar<.5)discard; } else diffuseColor.a=mix(bar,.27,clamp((w-.016)*70.,0.,1.)); } }
+else if(kd<47.5){ vec2 g=P/.24; g.x+=.5*mod(floor(g.y),2.); vec2 f=fract(g)-.5; float e=step(P.y,.05)+step(.93,fract(P.y)*step(P.y,1.01)); if(w<.05&&length(f)<.36&&e<.5)discard; if(w>=.05)c*=.72; }
+else if(kd<49.5){ float x=abs(fract(P.x/.24)-.5)*.24,y=P.y,r=.026+.055*exp(-pow((y-.34)*5.2,2.))+.02*exp(-pow((y-.72)*14.,2.)); if(y<.94&&y>.08){ if(w<.035){ if(x>r)discard; c*=1.-.45*smoothstep(.2,1.,x/r); } else diffuseColor.a=.55; } }
+else { float s=fract(P.x/.34); if(w<.05){ if(s>.32)discard; } else diffuseColor.a=.38; }
+diffuseColor.rgb=min(c,1.);`;
 const EMI = `totalEmissiveRadiance+=gE; if(uNight>.01)totalEmissiveRadiance+=gM*uNight*step(.5,gSeed)*mix(vec3(1.,.72,.38),vec3(.85,.9,1.),step(.92,gSeed))*(.05+gSeed*.16)*glow(vF,gSeed);`;
 const BODY = BODY0.replace('REALHOOK', REALK);
 const AWN = ['#b3372c', '#1f5c8f', '#2f6b4a', '#c98a2b', '#7a2f3a', '#e8e0cf', '#35424f'];
 
 const F1 = .1, F2 = .2, F3 = .52, F4 = .68, F5 = .92;                       // how far each pass takes the loading screen
-export async function buildBuildings(scene) {
+// First call: the materials, whose shader is by far the biggest and is ordered at once, and word to town.js that the houses may come. `done` waits for them and puts them in the scene; until then nobody can ask where a wall stands, but new walls may be added (hashWall)
+export function buildBuildings(scene) {
+  const make = holes => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: holes, userData: { keep: true, n: holes ? '' : 'if(abs(vN2.y)<.5&&gM<.5&&(vK.x<9.5||vK.x>39.5&&vK.x<41.5)){ float al=vW.x*vN2.z-vW.z*vN2.x,pd=length(cameraPosition-vW); vec2 pn=(textureLod(tWall,vec2(al,vW.y)*.42,gL+2.69).gb-.5)*smoothstep(40.,8.,pd)+(textureLod(tWall,vec2(al,vW.y)*.071,gL+.13).gb-.5)*.6*smoothstep(120.,30.,pd); vec3 q=normalize(vN2)+vec3(vN2.z,0.,-vN2.x)*pn.x*.55+vec3(0.,1.,0.)*pn.y*.55; vec3 qv=normalize((viewMatrix*vec4(q,0.)).xyz); normal=dot(qv,normal)<0.?-qv:qv; }', u: { uHor: sky.hor, uTop: sky.top, uSun: sky.sun } } });
+  const dress = (m, frag, head, emis) => packed(patch(m, 'vF=fac.xy;vK=vec4(fac.zw,fad.xy);gFl=fad.z;vN2=normal;', frag, 'attribute vec4 fac;attribute vec3 fad;varying vec2 vF;varying vec3 vN2;flat varying vec4 vK;flat varying float gFl;', head, emis));
+  const solid = furn => { const m = dress(make(false), BODY, 'flat varying float gFl;' + HEAD, EMI); if (furn) m.defines = { FURN: 1 }; return m; }, holes = dress(make(true), HOLES, 'varying vec2 vF;flat varying vec4 vK;', '');
+  const plain = [solid(false), holes]; W.ahead?.(plain.map(cellsOf)); CITY.whole = !W.phone; CITY.fit(W.renderer, scene, ...plain); CITY.rich = W.phone ? null : [solid(true), holes];   // the furnished shops are a big shader: main.js builds it while the game already runs
+  W.wallHash = new Map(); const T = W.phone ? null : window.town, H = { at: 0 }, flat = W.up; window.town = null; let last = performance.now(), end; const sent = T ? new Promise(ok => { end = ok; }) : null;
+  if (T) { T.onerror = e => { e.preventDefault?.(); end({ error: e.message || 'it did not start' }); }; T.onmessage = e => { last = performance.now(); if (e.data.f !== undefined) H.at = e.data.f; else end(e.data); }; if (T.failed) end({ error: T.failed }); T.postMessage(0); }
+  H.done = async turn => {
+    const tick = T && setInterval(() => { turn(H.at); if (performance.now() - last > 20000) end({ error: 'it went quiet' }); }, 150), d = await sent, walls = W.wallHash, lamps = W.lamps2 || [], up = W.up; W.up = flat; clearInterval(tick); T?.terminate();   // the houses are measured from the ground without its pavements
+    if (d?.W) { Object.assign(W, d.W); Object.assign(W.street, d.street); for (const k in d.more) W[k].push(...d.more[k]); TX.push(...d.text); for (const p of d.pieces) { CITY.show(p); await turn(F5); } CITY.records(d.table, d.n); } else { if (T) console.warn('town.js failed, so the page builds the houses itself:', d.error); await raise(turn); }
+    W.up = up; W.lamps2.push(...lamps); for (const [k, L] of walls) { const A = W.wallHash.get(k); if (A) A.push(...L); else W.wallHash.set(k, L); }
+    bloom(scene);
+    W.lod = (x, z) => { const R = 330 * (W.quality ?? 1); for (const t of W.fine) { const on = Math.abs(t.x - x) < R + 70 && Math.abs(t.z - z) < R + 70; t.f.visible = on; t.c.visible = !on; } }; W.lod(0, 1e6); buildText(scene);
+  };
+  return H;
+}
+
+// All the houses. Runs in town.js, or on the page where there is no such helper (phones, old browsers). So it may use neither the page nor the graphics card: what it leaves behind is in W, in TX and in CITY
+export async function raise(turn) {
   const T = 350, tiles = new Map(); W.wallHash = new Map(); W.heaters = []; W.tiles = tiles; W.shopWalls = [];
   const white = col('#f1efe9'), slab = col('#dcd8cf'), tileC = ['#b9623a', '#a95a3a', '#c4774a', '#b06a48'].map(col), roofC = ['#c9c4ba', '#bdb8ae', '#d6d2c8', '#b5a999'].map(col), grey = col('#8f9498'), iron = col('#2a2d31'), awn = AWN.map(col);
   const signs = new Map(); for (const s of W.signs) { const k = Math.floor(s[1] / 100) * 9973 + Math.floor(s[2] / 100); (signs.get(k) || signs.set(k, []).get(k)).push(s); }
@@ -233,12 +255,7 @@ export async function buildBuildings(scene) {
     extras(K, q, S, { seen, inset });
   }
   await turn(F4); buildCustom({ realQ, tile: (x, z) => tile(tiles, T, x, z), onWall, seen });
-  const make = holes => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: holes, userData: { keep: true, n: 'if(abs(vN2.y)<.5&&gM<.5&&(vK.x<9.5||vK.x>39.5&&vK.x<41.5)){ float al=vW.x*vN2.z-vW.z*vN2.x,pd=length(cameraPosition-vW); vec2 pn=(textureLod(tWall,vec2(al,vW.y)*.42,gL+2.69).gb-.5)*smoothstep(40.,8.,pd)+(textureLod(tWall,vec2(al,vW.y)*.071,gL+.13).gb-.5)*.6*smoothstep(120.,30.,pd); vec3 q=normalize(vN2)+vec3(vN2.z,0.,-vN2.x)*pn.x*.55+vec3(0.,1.,0.)*pn.y*.55; vec3 qv=normalize((viewMatrix*vec4(q,0.)).xyz); normal=dot(qv,normal)<0.?-qv:qv; }', u: { uHor: sky.hor, uTop: sky.top, uSun: sky.sun } } });
-  const dress = (m, frag) => packed(patch(m, 'vF=fac.xy;vK=vec4(fac.zw,fad.xy);gFl=fad.z;vN2=normal;', frag, 'attribute vec4 fac;attribute vec3 fad;varying vec2 vF;varying vec3 vN2;flat varying vec4 vK;flat varying float gFl;', 'flat varying float gFl;' + HEAD, EMI)), full = BODY.replace('vN2.x*0.+gFl', 'gFl');
-  const walls = furn => [false, true].map(holes => { const m = dress(make(holes), holes ? full : full.replaceAll('discard;', ';')); if (furn) m.defines = { FURN: 1 }; return m; });
-  CITY.whole = !W.phone; CITY.begin(W.renderer, scene, ...walls(false)); CITY.rich = W.phone ? null : walls(true);   // the furnished shops are a big shader: main.js builds it while the game already runs
-  await turn(F5); for (const t of tiles.values()) { await turn(F5); t.mesh = t.b.mesh(); t.b = null; }
+  CITY.begin(); await turn(F5); for (const t of tiles.values()) { await turn(F5); t.mesh = t.b.mesh(); t.b = null; }
   for (const [k, f] of fine) { const c = cheap.get(k); f.b.near = true; for (const t of [f, c]) { t.mesh = t.b.mesh(); t.b = null; } W.fine.push({ x: f.x, z: f.z, f: f.mesh, c: c.mesh }); }
   for (const [k, c] of cheap) if (!fine.has(k)) { c.mesh = c.b.mesh(); c.b = null; } CITY.end();
-  W.lod = (x, z) => { const R = 330 * (W.quality ?? 1); for (const t of W.fine) { const on = Math.abs(t.x - x) < R + 70 && Math.abs(t.z - z) < R + 70; t.f.visible = on; t.c.visible = !on; } }; W.lod(0, 1e6); buildText(scene);
 }

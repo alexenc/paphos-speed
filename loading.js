@@ -1,5 +1,5 @@
 // The loading screen: the street map of Paphos. Its streets light up from the castle outwards while the town is built. art/loadmap.js draws the two pictures.
-// Building takes many seconds on one thread, and while that is busy nothing on the page moves. So the long loops call `turn`: about ten times a second it moves the light on and lets the browser draw.
+// Building takes many seconds on one thread, and while that is busy nothing on the page moves. So the long loops call `turn`: about seven times a second it moves the light on and lets the browser draw.
 import { arrive } from './motion.js';
 const box = document.getElementById('load'), title = document.getElementById('title'), num = document.getElementById('loadP'), text = document.getElementById('loadT'), lit = box.querySelector('.lit'), spots = [...box.querySelectorAll('[data-at]')];
 // where each step begins, in percent. Set by how long the steps take on a computer with a graphics card, so that the light spreads evenly
@@ -13,7 +13,7 @@ function show(p) {
 }
 // how far the present step is, 0 to 1
 export const part = f => show(from + (to - from) * f);
-export const turn = f => { if (performance.now() - last > 90) { part(f); return draw(); } };
+export const turn = f => { if (performance.now() - last > 140) { part(f); return draw(); } };
 export const step = i => { from = STEPS[i][0]; to = STEPS[i + 1][0]; text.textContent = STEPS[i][1]; show(from); return draw(); };
 // also when something went wrong: the message stands on the start screen underneath
 export function done() { title.inert = false; if (box.classList.contains('off')) return; show(100); box.classList.add('off'); arrive(title, 1300); setTimeout(() => box.remove(), 900); }

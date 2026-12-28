@@ -1,9 +1,9 @@
 // The way to the circuit: one billboard at the small roundabout, three painted arrows, and an inflatable arch where the road enters the circuit. no more signs than that
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, groundH, hashWall } from './world.js';
 
 const hyp = Math.hypot, PI = Math.PI, FONT = '"Saira Condensed", Saira, Arial Narrow, Arial', RED = '#e0121b', YEL = '#ffd400', INK = '#0d1016';
-const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', { willReadFrequently: true })); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 const lit = (map, k, more) => new THREE.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: k, ...more });
 const check = (g, x, y, w, h, n, m) => { for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : INK; g.fillRect(x + i * w / n, y + j * h / m, w / n + .5, h / m + .5); } };
 

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { W as MAP, groundH, hashWall, offRoad, hitWalls } from './world.js';
 import { merge, at } from './cars.js';
+import { still } from './lean.js';
 
 // lanes: a spot under the camera, the direction of travel and the width of the road; run: metres from the painted line to the camera; stars: km/h for one, two and three
 export const TRAPS = [
@@ -12,7 +13,7 @@ const MIN = 20, GREY = '#8f959a', DARK = '#2b2f36', YEL = '#ffc91f', box = (w, h
 export const starsFor = (T, v) => T.stars.filter(s => v >= s).length;
 export const where = T => { const L = T.lanes[0]; return [L.x - L.dx * T.run, L.z - L.dz * T.run]; };
 
-const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { g: c.getContext('2d'), t }; };
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { g: c.getContext('2d', { willReadFrequently: true }), t }; };
 // the lit board next to the camera
 function board() {
   const { g, t } = canvas(512, 192), m = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.5), new THREE.MeshBasicMaterial({ map: t }));
@@ -63,7 +64,7 @@ export function makeRadar({ scene, me, save, store, calm, snd }) {
       L.idle = () => best[T.id] ? L.led.userData.show(Math.round(best[T.id]), 'BEST km/h') : L.led.userData.show('---', 'SPEED TRAP'); L.idle(); L.hot = 0; L.fl = 9; L.side = 0; L.wait = 0;
       { const { x, z, th } = verge(L, T.warn), G = new M4().makeRotationY(th).setPosition(x, groundH(x, z), z), s = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), sign); parts.push([new THREE.CylinderGeometry(.05, .05, 3.6, 8), GREY, G.clone().multiply(at(0, 1.5, 0))], [box(1.34, 1.34, .05), GREY, G.clone().multiply(at(0, 2.7, .05))]); s.applyMatrix4(G.clone().multiply(at(0, 2.7, .09))); S.g.add(s); post(x, z, .12); posts.push([x, z, .67, `${T.id} sign`]); }
     }
-    const m = new THREE.Mesh(merge(parts), metal); m.castShadow = m.receiveShadow = true; S.g.add(m);
+    const m = new THREE.Mesh(merge(parts), metal); m.castShadow = m.receiveShadow = true; S.g.add(m); still(S.g);
   }
 
   let shown = 9, speed = 0, got = 0, tick = 0, car = null, px = 0, pz = 0;

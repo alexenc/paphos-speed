@@ -1,7 +1,7 @@
 // What makes a box a home: a paved foot, steps and a front door under a canopy, rain pipes, and a garden behind a low wall, a railing or a hedge with a gate.
 // Only for the ordinary houses of facade.js. It is all plain geometry in the walls' own material, so the wall shader stays as small as it is.
 // Doors are the same few models everywhere, so only the ones near the player are drawn (buildDoors).
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, Near, rnd, groundH, isLand, hashWall, hitWalls, offRoad, nearRoad, siteMap } from './world.js';
 import { merge, at } from './cars.js';
 import { Kit, C, inset } from './kit.js';

@@ -1,5 +1,5 @@
 // The seafront off Poseidonos Avenue: Antasia Beach Club, with its two curved concrete decks, and the Soho Resort towers.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, groundH, nearRoad, hitWalls, hashWall, isLand, rnd } from './world.js';
 import { C, inset, ccw } from './kit.js';
 import { soho, SD, SF } from './sites.js';

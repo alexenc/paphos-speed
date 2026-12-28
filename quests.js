@@ -47,7 +47,7 @@ export function makeQuests(G) {
 
   function build() {
     // what is waiting inside turns above each shop's door: a takeaway cup, a can
-    const sign = f => { const g = new THREE.Group(); f(g); G.scene.add(g); return g; }, cy = (g, a, b, h, y, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, 20), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .35 })); m.position.y = y; g.add(m); return m; };
+    const sign = f => { const g = new THREE.Group(); f(g); g.userData.reach = 3; G.scene.add(g); return g; }, cy = (g, a, b, h, y, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(a, b, h, 20), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .35 })); m.position.y = y; g.add(m); return m; };
     marks.push([PLACES.bakery, sign(g => { cy(g, .34, .25, .8, 0, 0xf6efe2); cy(g, .355, .3, .32, -.02, 0xb5713a); cy(g, .38, .38, .07, .43, 0xffffff); cy(g, .03, .03, .5, .62, 0xff3d8b).rotation.z = .25; })]);
     marks.push([PLACES.market, sign(g => { const m = new THREE.Mesh(can(7.5), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x0a4a48, emissiveIntensity: .6 })); m.position.y = -.55; g.add(m); })]);
     // the two iced coffees in their carrier, on the counter first and then in the player's hands

@@ -1,11 +1,12 @@
 // Plants. Close by, every tree is real geometry: bark, twigs with painted leaves, fronds that bend in the wind. Further away each one is a small
 // picture of the same tree, taken from 16 sides when the game starts, with its shape kept so that sun and shade still fall on it correctly.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { U } from './gfx.js';
+import { picture, once } from './tex.js';
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0), PI = Math.PI;
 const blank = () => { const t = new THREE.DataTexture(new Uint8Array([90, 110, 60, 255]), 1, 1); t.needsUpdate = true; return t; };
 export const L = { map: blank(), eye: { value: V3() }, lod: { value: 70 }, time: { value: 0 }, wind: { value: 1 }, far: { value: null }, farN: { value: null } };
-export const loadLeaves = phone => new Promise(done => { const i = new Image(); i.onerror = () => done(); i.onload = () => { let s = i; if (phone) { s = document.createElement('canvas'); s.width = s.height = 1024; s.getContext('2d').drawImage(i, 0, 0, 1024, 1024); } const t = new THREE.Texture(s); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = phone ? 2 : 8; t.needsUpdate = true; L.map = t; done(); }; i.src = './tex/leaves.webp'; });
+export const loadLeaves = async phone => { const i = await picture('./tex/leaves.webp', phone); if (!i) return; let s = i; if (phone) { s = document.createElement('canvas'); s.width = s.height = 1024; s.getContext('2d').drawImage(i, 0, 0, 1024, 1024); } const t = new THREE.Texture(s); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = phone ? 2 : 8; t.needsUpdate = true; L.map = once(t); };
 
 // ---------- building plants. Places on the sheet: x, y, width, height in pixels
 const CELL = { ficus: [0, 0, 512, 512], broad: [512, 0, 512, 512], olive: [1024, 0, 512, 512], pine: [1536, 0, 512, 512], cyp: [0, 512, 512, 512], boug: [512, 512, 512, 512], fan: [1024, 512, 512, 512], shrub: [1536, 512, 512, 512], frond: [0, 1024, 1024, 256], dry: [0, 1280, 1024, 256], dfan: [1024, 1536, 512, 512], grass: [0, 1536, 512, 256], stalk: [512, 1536, 512, 256] }, BARK = { date: 1024, wash: 1280, rough: 1536, smooth: 1792 };
@@ -126,7 +127,7 @@ function farMat(depth, dims, px) {
 // ---------- all trees of the map. list: [x, z, kind], y: height of the ground, Near: the class that keeps the closest ones as geometry
 const PICK = { 0: [['wash', .55], ['date', 1]], 1: [['ficus', .34], ['olive', .62], ['street', .84], ['pine', 1]], 2: [['cyp', 1]], 3: [['boug', .42], ['shrub', 1]], 4: [['norf', 1]], 5: [['pine', 1]], 6: [['olive', 1]], 7: [['ficus', 1]], 8: [['date', 1]], 9: [['wash', 1]], 10: [['boug', 1]], 11: [['shrub', 1]], 12: [['street', 1]] };
 export function plantTrees(scene, renderer, list, { Near, y, rnd, phone }) {
-  bake(renderer, phone); const by = Object.fromEntries(ORDER.map(k => [k, []])), T = 1000, tiles = new Map(), far = [];
+  bake(renderer, phone); const by = Object.fromEntries(ORDER.map(k => [k, []])), T = phone ? 1000 : 2000, tiles = new Map(), far = [];
   list.forEach(([x, z, kind, tall], i) => { const h = rnd(x * .37 + 3, z * .53), k = PICK[kind].find(q => h < q[1])?.[0] || PICK[kind][0][0], s = (k === 'boug' || k === 'shrub' ? .75 : .85) + rnd(z, x) * (k === 'wash' ? .4 : .42), it = [x, z, tall ? tall / DIM[k][1] / 2 : s, tall ? 1 : .92 + rnd(x, 7) * .2, rnd(z, 5) * 6.283, (rnd(x + z, 9) - .5) * .26, y(x, z) - .05]; by[k].push(it); const K = Math.floor(x / T) + ',' + Math.floor(z / T); (tiles.get(K) || tiles.set(K, []).get(K)).push([it, ORDER.indexOf(k)]); });
   const tint = q => TC.setRGB(1 + .9 * q[5], 1 + .5 * q[5], 1 - .3 * q[5], THREE.LinearSRGBColorSpace), TC = new THREE.Color(), out = [];
   for (const k of ORDER) { if (!by[k].length) continue; const n = fit(new Near(scene, plantGeo(k), treeMat(), by[k], 0, phone ? 160 : 460, (d, q) => { d.position.set(q[0], q[6], q[1]); d.rotation.set(0, q[4], 0); d.scale.set(q[2], q[2] * q[3], q[2]); }, tint)); n.fn = () => L.lod.value + 29; out.push(n); }

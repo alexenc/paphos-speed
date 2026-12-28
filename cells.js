@@ -3,7 +3,7 @@
 // from a second list that holds only the parts thicker than 12 cm. Inside a cell the big walls come first and the small parts
 // last, so a cell far away simply stops before the parts that would be thinner than half a pixel.
 // Facades are also packed: 20 bytes per corner instead of 52. What a whole wall has in common (paint, kind of wall, measurements) is kept once, in a table.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 
 const STEP = [.03, .06, .12, .25, .5, 1], NC = STEP.length + 1;            // classes by the thinner side of a part, in metres; the last class is always drawn
 const Q = 512, TX = 26, CELL = 175, BLOCK = 560, SPLIT = 700, THICK = 4, FAR = { value: 1e9 };                           // 512 steps to the metre: 1 mm at most between the plan and the model
@@ -22,8 +22,9 @@ function entry() {
   return T.last = k;
 }
 
+const GROW = matchMedia('(pointer: coarse)').matches ? 1.6 : 3;            // a phone can't spare the memory, a computer saves the time for copying
 const grow = (a, n) => { const b = new a.constructor(n); b.set(a); return b; };
-const CUT = new Set([12, 47, 49, 50]);                                    // railings and grilles with holes: they go into a mesh of their own, so that solid walls can hide things early
+const CUT = new Uint8Array(256); for (const k of [12, 47, 49, 50]) CUT[k] = 1;                                    // railings and grilles with holes: they go into a mesh of their own, so that solid walls can hide things early
 // takes the same calls as Buf in world.js
 export class Wall {
   constructor(one = false) {                                              // one: everything in here is a single cell
@@ -31,10 +32,10 @@ export class Wall {
     this.i = { get length() { return S.nt * 3 + q; }, push(...v) { for (const k of v) { H[q++] = k; if (q === 3) { q = 0; S.tri(H[0], H[1], H[2], NC - 1); } } } };
   }
   v(x, y, z, nx, ny, nz, c, f, d) {
-    const n = this.n++, X = Math.round(x * Q), Y = Math.round(y * Q), Z = Math.round(z * Q), tx = X >> 16, ty = Y >> 16, tz = Z >> 16; if (n >= this.capV) { const k = this.capV = this.capV * 1.6 | 0; this.p = grow(this.p, k * 4); this.m = grow(this.m, k * 4); this.t = grow(this.t, k * 2); }
+    const n = this.n++, X = Math.round(x * Q), Y = Math.round(y * Q), Z = Math.round(z * Q), tx = X >> 16, ty = Y >> 16, tz = Z >> 16; if (n >= this.capV) { const k = this.capV = this.capV * GROW | 0; this.p = grow(this.p, k * 4); this.m = grow(this.m, k * 4); this.t = grow(this.t, k * 2); }
     F8[0] = Math.min(1, c[0]); F8[1] = Math.min(1, c[1]); F8[2] = Math.min(1, c[2]); F8[3] = f[2] + 64 * (tx + TX) + 4096 * (tz + 32) + 262144 * (ty + 1); F8[4] = f[3]; F8[5] = d[0]; F8[6] = d[1]; F8[7] = d[2]; const id = entry(), k = n * 4, p = this.p, m = this.m;
     p[k] = (X & 65535) - 32768; p[k + 1] = (Y & 65535) - 32768; p[k + 2] = (Z & 65535) - 32768; p[k + 3] = (id & 65535) - 32768; m[k] = nx * 127; m[k + 1] = ny * 127; m[k + 2] = nz * 127; m[k + 3] = (id >> 16) - 128; this.t[n * 2] = f[0]; this.t[n * 2 + 1] = f[1];
-    const r = (n & 63) * 3; this.ring[r] = x; this.ring[r + 1] = y; this.ring[r + 2] = z; this.hole = CUT.has(f[2]) ? 1 : 0; return n;
+    const r = (n & 63) * 3; this.ring[r] = x; this.ring[r + 1] = y; this.ring[r + 2] = z; this.hole = CUT[f[2]] || 0; return n;
   }
   slot(i, s) {                                                            // where the position of corner i can be read: the last 64 are at hand, older ones are unpacked into slot s
     if (this.n - i <= 64) return (i & 63) * 3; const r = (64 + s) * 3, k = i * 4, id = this.p[k + 3] + 32768 + (this.m[k + 3] + 128) * 65536, q = T.a[id * 8 + 3]; this.ring[r] = ((Math.floor(q / 64) % 64 - TX) * 65536 + this.p[k] + 32768) / Q; this.ring[r + 1] = ((Math.floor(q / 262144) - 1) * 65536 + this.p[k + 1] + 32768) / Q; this.ring[r + 2] = ((Math.floor(q / 4096) % 64 - 32) * 65536 + this.p[k + 2] + 32768) / Q; return r;
@@ -43,7 +44,7 @@ export class Wall {
     const R = this.ring, A = this.slot(a, 0), B = this.slot(b, 1), C = this.slot(c, 2), D = this.slot(d, 3), x = (R[A] + R[C]) / 2, z = (R[A + 2] + R[C + 2]) / 2, k = this.one ? 0 : Math.floor(x / CELL) * 4096 + Math.floor(z / CELL); let i = this.cm.get(k); if (i === undefined) { this.cm.set(k, i = this.c.length); this.c.push([1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); }
     const q = this.c[i]; for (const o of [A, B, C, D]) { const X = R[o], Y = R[o + 1], Z = R[o + 2]; if (X < q[0]) q[0] = X; if (Y < q[1]) q[1] = Y; if (Z < q[2]) q[2] = Z; if (X > q[3]) q[3] = X; if (Y > q[4]) q[4] = Y; if (Z > q[5]) q[5] = Z; } return i;
   }
-  put(a, b, c, w) { const n = this.nt++; if (n >= this.capT) { const k = this.capT = this.capT * 1.6 | 0; this.w = grow(this.w, k); this.x = grow(this.x, k * 3); } const o = n * 3; this.x[o] = a; this.x[o + 1] = b; this.x[o + 2] = c; this.w[n] = w; }
+  put(a, b, c, w) { const n = this.nt++; if (n >= this.capT) { const k = this.capT = this.capT * GROW | 0; this.w = grow(this.w, k); this.x = grow(this.x, k * 3); } const o = n * 3; this.x[o] = a; this.x[o + 1] = b; this.x[o + 2] = c; this.w[n] = w; }
   tri(a, b, c, k) { this.put(a, b, c, this.cell(a, b, c, c) << 4 | this.hole << 3 | k); }
   quad(a, b, c, d) {
     let k = NC - 1; if (this.n - a <= 64 && b === a + 1 && c === a + 2 && d === a + 3) { const R = this.ring, A = (a & 63) * 3, B = (b & 63) * 3, C = (c & 63) * 3, s = Math.min((R[A] - R[B]) ** 2 + (R[A + 1] - R[B + 1]) ** 2 + (R[A + 2] - R[B + 2]) ** 2, (R[C] - R[B]) ** 2 + (R[C + 1] - R[B + 1]) ** 2 + (R[C + 2] - R[B + 2]) ** 2); for (k = 0; k < NC - 1 && s > STEP[k] * STEP[k]; k++); }
@@ -54,7 +55,9 @@ export class Wall {
 
 // ---------- choosing and drawing
 const FR = new THREE.Frustum(), PM = new THREE.Matrix4(); let ord = new Float64Array(1024); const FL = new Float64Array(24);
-const planes = cam => { const P = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).planes; for (let j = 0, o = 0; j < 6; j++) { const p = P[j]; FL[o++] = p.normal.x; FL[o++] = p.normal.y; FL[o++] = p.normal.z; FL[o++] = p.constant; } };
+const LAST = new Float64Array(32); let ofWhom = null;                     // the same view is asked for by every kind of thing in turn
+const planes = cam => { const a = cam.projectionMatrix.elements, b = cam.matrixWorldInverse.elements; let k = cam === ofWhom ? 0 : 99; for (; k < 16; k++) if (LAST[k] !== a[k] || LAST[k + 16] !== b[k]) break; if (k === 16) return; ofWhom = cam; for (k = 0; k < 16; k++) { LAST[k] = a[k]; LAST[k + 16] = b[k]; }
+  const P = FR.setFromProjectionMatrix(PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).planes; for (let j = 0, o = 0; j < 6; j++) { const p = P[j]; FL[o++] = p.normal.x; FL[o++] = p.normal.y; FL[o++] = p.normal.z; FL[o++] = p.constant; } };
 // s: list of cells as flat numbers [x, y, z, r, start, n0..n6] where n are triangle counts up to and including each class, thick ones first
 const W1 = 5 + NC;
 export class Cells extends THREE.Mesh {
@@ -82,9 +85,11 @@ export class Cells extends THREE.Mesh {
 
 // ---------- the facades, gathered into meshes of at most a million corners
 export const CITY = { whole: true, on: [], mats: null, gl: null, scene: null, nv: 0, ni: 0, rows: [[], []], own: [[], []], far: [[], []], box: [[], []], MV: 1 << 20, MI: 5 << 20,
-  begin(renderer, scene, solid, cut) { this.r = renderer; this.gl = renderer.getContext(); this.scene = scene; this.mats = [solid, cut]; this.P = new Int16Array(this.MV * 4); this.M = new Int8Array(this.MV * 4); this.U = new Float32Array(this.MV * 2); this.X = new Uint32Array(this.MI); this.nv = this.ni = 0; },
+  // gathering (begin, add, flush, end) needs nothing of the page: town.js does it on another core, takes what `show` and `records` would get, and the page calls them
+  fit(renderer, scene, solid, cut) { this.r = renderer; this.gl = renderer.getContext(); this.scene = scene; this.mats = [solid, cut]; },
+  begin() { this.P = new Int16Array(this.MV * 4); this.M = new Int8Array(this.MV * 4); this.U = new Float32Array(this.MV * 2); this.X = new Uint32Array(this.MI); this.nv = this.ni = 0; },
   add(b) {
-    const h = { visible: true, castShadow: true, receiveShadow: true }; if (!b.nt) return h; if (this.nv + b.n > this.MV || this.ni + b.nt * 3 > this.MI) this.flush(); if (b.n > this.MV || b.nt * 3 > this.MI) { this.MV = Math.max(this.MV, b.n); this.MI = Math.max(this.MI, b.nt * 3); this.begin(this.r, this.scene, ...this.mats); }
+    const h = { visible: true, castShadow: true, receiveShadow: true }; if (!b.nt) return h; if (this.nv + b.n > this.MV || this.ni + b.nt * 3 > this.MI) this.flush(); if (b.n > this.MV || b.nt * 3 > this.MI) { this.MV = Math.max(this.MV, b.n); this.MI = Math.max(this.MI, b.nt * 3); this.begin(); }
     this.P.set(b.p.subarray(0, b.n * 4), this.nv * 4); this.M.set(b.m.subarray(0, b.n * 4), this.nv * 4); this.U.set(b.t.subarray(0, b.n * 2), this.nv * 2);
     const G = b.c.length * 2, cnt = new Uint32Array(G * NC), at = new Uint32Array(G * NC); for (let i = 0; i < b.nt; i++) { const w = b.w[i]; cnt[((w >> 4) * 2 + (w >> 3 & 1)) * NC + NC - 1 - (w & 7)]++; }
     for (let i = 0, s = 0; i < cnt.length; i++) { at[i] = s; s += cnt[i]; } const X = this.X, x = b.x, o0 = this.ni, v0 = this.nv; const to = at.slice(); for (let i = 0; i < b.nt; i++) { const w = b.w[i], o = o0 + to[((w >> 4) * 2 + (w >> 3 & 1)) * NC + NC - 1 - (w & 7)]++ * 3; X[o] = x[i * 3] + v0; X[o + 1] = x[i * 3 + 1] + v0; X[o + 2] = x[i * 3 + 2] + v0; }
@@ -102,12 +107,16 @@ export const CITY = { whole: true, on: [], mats: null, gl: null, scene: null, nv
     });
     const X = new Uint32Array(this.ni + n2 * 3); X.set(this.X.subarray(0, this.ni)); let at2 = this.ni / 3;
     for (const l of lists) { for (const { ball, parts } of l.coarse) { const w = [...ball, at2]; let n = 0; for (let c = 0; c < THICK; c++) { for (const q of parts) { const a = q[4] + (c ? q[4 + c] : 0), e = q[4] + q[5 + c]; X.set(this.X.subarray(a * 3, e * 3), at2 * 3); at2 += e - a; n += e - a; } w.push(n); } while (w.length < W1) w.push(n); l.rows.push(w); l.own.push(null); } }
-    const gl = this.gl, buf = (t, a) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, a, gl.STATIC_DRAW); return b; }; this.r.resetState();
-    const at = (a, type, k, size, norm) => { const q = new THREE.GLBufferAttribute(buf(gl.ARRAY_BUFFER, a), type, k, size, this.nv); q.normalized = !!norm; return q; }, A = { aP: at(this.P.subarray(0, this.nv * 4), gl.SHORT, 4, 2), aM: at(this.M.subarray(0, this.nv * 4), gl.BYTE, 4, 1), aU: at(this.U.subarray(0, this.nv * 2), gl.FLOAT, 2, 4) }, ix = new THREE.GLBufferAttribute(buf(gl.ELEMENT_ARRAY_BUFFER, X), gl.UNSIGNED_INT, 1, 4, X.length); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); this.r.resetState();
-    for (const c of [0, 1]) if (lists[c].rows.length) { const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]); g.index = ix; const m = new Cells(g, this.mats[c]); m.customDepthMaterial = DEPTH; m.castShadow = m.receiveShadow = true; m.list(lists[c].rows, lists[c].own, lists[c].blocks); this.scene.add(m); this.on.push(m); }
+    this.show({ P: this.P.subarray(0, this.nv * 4), M: this.M.subarray(0, this.nv * 4), U: this.U.subarray(0, this.nv * 2), X, nv: this.nv, lists: lists.map(({ rows, own, blocks }) => ({ rows, own, blocks })) });
     this.rows = [[], []]; this.own = [[], []]; this.far = [[], []]; this.box = [[], []]; this.nv = this.ni = 0;
   },
-  end() { this.flush(); this.P = this.M = this.U = this.X = null; const w = 1024, h = Math.ceil(T.n / (w / 2)), a = new Float32Array(w * h * 4); a.set(T.a.subarray(0, T.n * 8)); const t = table.value = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; t.onUpdate = () => { t.image = { data: null, width: w, height: h }; }; stats.table = T.n; T.a = T.h = null; } };
+  show({ P, M, U, X, nv, lists }) {
+    const gl = this.gl, buf = (t, a) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, a, gl.STATIC_DRAW); return b; }; this.r.resetState();
+    const at = (a, type, k, size, norm) => { const q = new THREE.GLBufferAttribute(buf(gl.ARRAY_BUFFER, a), type, k, size, nv); q.normalized = !!norm; return q; }, A = { aP: at(P, gl.SHORT, 4, 2), aM: at(M, gl.BYTE, 4, 1), aU: at(U, gl.FLOAT, 2, 4) }, ix = new THREE.GLBufferAttribute(buf(gl.ELEMENT_ARRAY_BUFFER, X), gl.UNSIGNED_INT, 1, 4, X.length); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); this.r.resetState();
+    for (const c of [0, 1]) if (lists[c].rows.length) { const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]); g.index = ix; const m = new Cells(g, this.mats[c]); m.customDepthMaterial = DEPTH; m.castShadow = m.receiveShadow = true; m.list(lists[c].rows, lists[c].own, lists[c].blocks); this.scene.add(m); this.on.push(m); }
+  },
+  end() { this.flush(); this.P = this.M = this.U = this.X = null; const a = new Float32Array(Math.ceil(T.n / 512) * 4096); a.set(T.a.subarray(0, T.n * 8)); this.records(a, T.n); T.a = T.h = null; },
+  records(a, n) { const w = 1024, h = a.length / 4 / w, t = table.value = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; t.onUpdate = () => { t.image = { data: null, width: w, height: h }; }; stats.table = n; } };
 
 const DECODE = `#undef USE_BATCHING
 attribute vec4 aP,aM;attribute vec2 aU;uniform highp sampler2D tRec;vec3 cP,cN,cC;vec4 fac;vec3 fad;
@@ -139,6 +148,9 @@ export function gather(scene, pickable, size = 330) {
     const g = new THREE.BufferGeometry(); for (const k in A) { g.setAttribute(k, A[k]); A[k].onUpload(FREE); } g.setIndex(new THREE.BufferAttribute(X, 1)); g.index.onUpload(FREE); const m = new Cells(g, unbatch(L[0].material)); m.customDepthMaterial = plainDepth; m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.renderOrder = L[0].renderOrder; m.list(rows, []); scene.add(m); CITY.on.push(m);
   } return gone;
 }
+// what gather() will make of a mesh, as far as its shader is concerned: main.js asks for the shader long before
+export const later = m => Object.create(m, { material: { value: unbatch(m.material) }, isBatchedMesh: { value: true }, _colorsTexture: { value: null }, customDepthMaterial: { value: plainDepth } });
+export const cellsOf = m => Object.assign(new Cells(new THREE.BufferGeometry(), m), { customDepthMaterial: DEPTH, castShadow: true });
 const I4 = new THREE.Matrix4(), FREE = function () { this.array = null; };
 
 // ---------- one model at many places: only the copies that a picture can really see are sent to it
@@ -156,8 +168,13 @@ export class Crowd {
   show(cast, get) { this.m.castShadow = cast; if (this.low) { this.low.castShadow = cast; this.low.receiveShadow = !!get; } }
   start(gl) { this.gl = gl; for (const q of [this.m.instanceMatrix, this.m.instanceColor]) if (q && !q.buffer) { q.buffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, q.buffer); gl.bufferData(gl.ARRAY_BUFFER, 64, gl.DYNAMIC_DRAW); } }
   set(i, M, c) { this.A.set(M.elements, i * 16); const b = this.m.geometry.boundingSphere, e = M.elements; BALL.copy(b.center).applyMatrix4(M); const o = i * 4; this.S[o] = BALL.x; this.S[o + 1] = BALL.y; this.S[o + 2] = BALL.z; this.S[o + 3] = b.radius * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10])) + .3; if (c) { this.C[i * 3] = c.r; this.C[i * 3 + 1] = c.g; this.C[i * 3 + 2] = c.b; } }
+  // is there anything to draw for this view? The same questions as in pick, but the first yes is enough
+  any(cam) {
+    const n = this.n, S = this.S, F2 = (this.F * .998) ** 2; planes(cam); for (let i = 0, o = 0; i < n; i++, o += 4) { const x = S[o], y = S[o + 1], z = S[o + 2], R = -S[o + 3]; let q = 0; for (; q < 16; q += 4) if (FL[q] * x + FL[q + 1] * y + FL[q + 2] * z + FL[q + 3] < R) break; if (q === 16 && (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 < F2) return true; } return false;
+  }
   // coarse: only the simple model, for shadow maps with big dots
   pick(r, cam, m, low, coarse = false) {
+    if (!this.n) { m.count = 0; return; }
     const D2 = coarse ? -1 : this.D * this.D, F = this.F, F0 = F * .8, F2 = F0 * F0, ex = eye.x, ey = eye.y, ez = eye.z, n = this.n, S = this.S, A = this.A, C = this.C; planes(cam); if (out.length < n * 16) { out = new Float32Array(n * 16); tint = new Float32Array(n * 3); } let k = 0;
     for (let i = 0, o = 0; i < n; i++, o += 4) { const x = S[o], y = S[o + 1], z = S[o + 2], R = -S[o + 3]; let q = 0; for (; q < 16; q += 4) if (FL[q] * x + FL[q + 1] * y + FL[q + 2] * z + FL[q + 3] < R) break; if (q < 16) continue; const d2 = (x - ex) ** 2 + (y - ey) ** 2 + (z - ez) ** 2; if (this.low && (d2 > D2 ? 1 : 0) !== low) continue; const a = i * 16, b = k * 16; let s = 1; if (d2 > F2 && (s = (F - Math.sqrt(d2)) / (F - F0)) <= .01) continue; for (let j = 0; j < 12; j++) out[b + j] = A[a + j] * s; for (let j = 12; j < 16; j++) out[b + j] = A[a + j]; if (C) { const c = i * 3, d = k * 3; tint[d] = C[c]; tint[d + 1] = C[c + 1]; tint[d + 2] = C[c + 2]; } k++; }
     m.count = k; if (!k) return; const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.m.instanceMatrix.buffer); gl.bufferData(gl.ARRAY_BUFFER, out, gl.DYNAMIC_DRAW, 0, k * 16); if (C) { gl.bindBuffer(gl.ARRAY_BUFFER, this.m.instanceColor.buffer); gl.bufferData(gl.ARRAY_BUFFER, tint, gl.DYNAMIC_DRAW, 0, k * 3); }
@@ -189,4 +206,5 @@ function slim(g, cell) {
   o.setIndex(I); o.boundingSphere = g.boundingSphere; o.boundingBox = g.boundingBox; return o;
 }
 // people: three versions of the same body, by how far they are
-export function body(m, d) { const g = m.userData.full ||= m.geometry; m.geometry = d < 28 ? g : (g.low ||= [slim(g, .03), slim(g, .06)])[d < 70 ? 0 : 1]; }
+let made = 0;                                                             // they are made one at a time when they are first needed; until then the full one is drawn
+export function body(m, d) { const g = m.userData.full ||= m.geometry; let q = g; if (d >= 28) { const L = g.low ||= [], k = d < 70 ? 0 : 1; if (!L[k] && performance.now() - made > 40) { L[k] = slim(g, k ? .06 : .03); made = performance.now(); } q = L[k] || g; } m.geometry = q; }

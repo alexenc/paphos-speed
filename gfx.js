@@ -1,6 +1,7 @@
 // The light of the whole game in one place: sun, sky light, air, long shadows and street lamps, put into every material at once.
 // Three.js builds its shaders from named text blocks (ShaderChunk). They are changed here once, before the first material is compiled.
-import * as THREE from 'three';
+import * as THREE from './three.js';
+import { picture } from './tex.js';
 
 // a value that all materials share: three.js clones uniforms per material, so the clone is the same object
 const same = o => { o.clone = () => o; return o; };
@@ -66,9 +67,9 @@ if(diffuseColor.a>.999)gl_FragColor.a=2.-gDirect+gStick*2.;
 #endif`;
 // ---- one sun with three shadow maps: sharp by the car, wide for the street, very wide for the town
 { const s = C.lights_fragment_begin, a = s.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'), b = s.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )'); if (a < 0 || b < a) throw new Error('gfx: lights');
-  // headlight beams: whoever stands close and upright in the beam would be burnt white, so near surfaces that face it get less; the road, lit at a low angle, keeps all of it
+  // headlight beams: whoever stands close and upright in the beam would be burnt white, so near surfaces that face it get less; the road, lit at a low angle, keeps all of it. Not for the lamp of a room, which is a beam opened to a right angle
   const beam = 'getSpotLightInfo( spotLight, geometryPosition, directLight );'; if (!s.includes(beam)) throw new Error('gfx: beam');
-  C.lights_fragment_begin = s.slice(0, a).replace(beam, beam + '\n\t\tdirectLight.color *= 1. - .74 * smoothstep( .10, .7, dot( geometryNormal, directLight.direction ) ) * smoothstep( 66., 9., distance( spotLight.position, geometryPosition ) );') + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
+  C.lights_fragment_begin = s.slice(0, a).replace(beam, beam + '\n\t\tdirectLight.color *= 1. - .74 * step( .01, spotLight.coneCos ) * smoothstep( .10, .7, dot( geometryNormal, directLight.direction ) ) * smoothstep( 66., 9., distance( spotLight.position, geometryPosition ) );') + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
   { getDirectionalLightInfo( directionalLights[ 0 ], directLight );
   #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
   #ifdef LEAF
@@ -92,16 +93,17 @@ uniform highp sampler2DShadow gSh0,gSh1,gSh2;
 float soft(highp sampler2DShadow s,vec2 n,vec3 p){ vec2 q=p.xy*n+.5,f=fract(q),b=floor(q)-.5,a=2.-f,c=1.+f,u=(b-1.+1./a)/n,v=(b+1.+f/c)/n; return (a.x*a.y*texture(s,vec3(u,p.z))+c.x*a.y*texture(s,vec3(v.x,u.y,p.z))+a.x*c.y*texture(s,vec3(u.x,v.y,p.z))+c.x*c.y*texture(s,vec3(v,p.z)))/9.; }
 #define CAS(s,i) soft(s,directionalLightShadows[i].shadowMapSize,vDirectionalShadowCoord[i].xyz+vec3(0.,0.,directionalLightShadows[i].shadowBias))
 #define EDGE(i) max(abs(vDirectionalShadowCoord[i].x-.5),abs(vDirectionalShadowCoord[i].y-.5))
+// each map is looked up in one place only: Windows copies soft() into the shader for every call, and this stands in all of them
 float sunShadow(){
- float e=EDGE(0); if(e<.44)return CAS(gSh0,0);
+ float e=EDGE(0),a=1.; if(e<.49)a=CAS(gSh0,0);
  #if NUM_DIR_LIGHT_SHADOWS > 1
- float a=e<.49?CAS(gSh0,0):1.; float k=smoothstep(.44,.485,e); float f=EDGE(1); if(f<.45)return mix(a,CAS(gSh1,1),k);
+ if(e>=.44){ float f=EDGE(1),b=1.; if(f<.49)b=CAS(gSh1,1);
  #if NUM_DIR_LIGHT_SHADOWS > 2
- float b=f<.49?CAS(gSh1,1):1.; float g=EDGE(2); float c=g<.49?CAS(gSh2,2):1.; c=mix(c,1.,smoothstep(.4,.49,g)); return mix(b,c,smoothstep(.45,.485,f));
+ if(f>=.45){ float g=EDGE(2),c=1.; if(g<.49)c=CAS(gSh2,2); b=mix(b,mix(c,1.,smoothstep(.4,.49,g)),smoothstep(.45,.485,f)); }
  #endif
- return f<.49?CAS(gSh1,1):1.;
+ a=mix(a,b,smoothstep(.44,.485,e)); }
  #endif
- return e<.49?CAS(gSh0,0):1.;
+ return a;
 }
 #endif
 #endif`);
@@ -117,7 +119,7 @@ export async function loadSky(phone, first) {
   SK = await (await fetch('./sky.json')).json(); for (const k in SK) { const b = atob(SK[k].lut), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); SK[k].data = new Uint16Array(u.buffer); }
   SK.phone = phone; if (SK[first]) cloudImage(first);
 }
-const cloudImage = k => imgs[k] ||= new Promise(r => { const i = new Image(); i.onload = () => { if (!SK.phone) return r(i); const c = document.createElement('canvas'); c.width = 2048; c.height = i.height * 2048 / i.width; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); r(c); }; i.onerror = () => r(null); i.src = `./clouds_${k}.webp`; });
+const cloudImage = k => imgs[k] ||= picture(`./clouds_${k}.webp`, SK.phone).then(i => { if (!i || !SK.phone) return i; const c = document.createElement('canvas'); c.width = 2048; c.height = i.height * 2048 / i.width; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c; });
 // art direction on top of the computed skies. sky: colour of the open sky high up, sun and cloud: tints, fill: strength of the sky light and how grey it is, ex: exposure
 const LOOK = {
   day: { sky: [1.02, 1.2, 1.42], sun: [1, 1.01, 1.06], cloud: [1, 1, 1.02], fill: 1.42, grey: .55, ex: .88, lamps: 0, add: 1 },

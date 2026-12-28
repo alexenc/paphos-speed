@@ -54,6 +54,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 | a car model, `render()` or `camera()` | `rideall.js`, `titles.js` |
 | garages and tuning | `garage.js`, `garagefriends.js` |
 | multiplayer | `multi.js`, `multirace.js`, `rejoin.js`, and `npm test` in `server/` |
+| what is drawn, joined or skipped | `lean.js` |
 | buildings, roads, fences | `onroad.js`, `onpavement.js` (through `gfx.js`), `routes.js` for the races that pass there |
 | traffic and people | `flow.js` |
 | sounds | `sfx.js`, `sndothers.js`, `limit.js` |
@@ -76,6 +77,8 @@ Units are metres. x points east, z points south, y up. The front of a car points
 | `buildings.json`, `roads.json`, `street.json`, `areas.json`, `props.json`, `places.json`, `terrain.json` | the map |
 | `kit.js`, `facade.js`, `real.js`, `yards.js` | parts for buildings, the wall shader, what each real building looks like, gardens and doors |
 | `custom.js`, `harbour.js`, `bay.js`, `oldtown.js`, `squares.js`, `konia.js`, `neapolis.js`, … | places modelled by hand |
+| `early.js`, `town.js`, `land.js`, `three.js` | the houses, put up on another core while the page does the rest: the script that starts it, the worker, what the map needs beforehand, and three.js for modules that run in both |
+| `lean.js` | less work for the processor in each picture: which objects are skipped, joined or left where they are |
 | `gfx.js`, `post.js`, `sea.js`, `trees.js`, `scrub.js` | light, picture effects, water, plants |
 | `physics.js`, `drift.js`, `antilag.js` | driving. `SPECS` holds each car's real figures |
 | `garage.js`, `coachwork.js`, `fine.js` and one file per car | the list of cars, shared bodywork, shared details |
@@ -95,13 +98,19 @@ Units are metres. x points east, z points south, y up. The front of a car points
 
 **Shaders**
 - Windows compiles big shaders very slowly: one wall shader once froze the start for half a minute. Call large functions once, not in several branches, use no screen derivatives inside branches, and time every large new shader on Windows.
+- three.js makes each shader for a certain number of lights and shadows. Switching a light on or off, or the shadows, means other shaders for everything in view, and the game stands still for up to half a minute. The lamp of a room is therefore made of the two headlight beams (`bulb` in `main.js`), and `quality()` gets the other shaders ready in the background before it changes over.
+- A scene with light of its own, like the workshop, needs shaders of its own: ask for them with `fitOut` in `main.js`.
+- An order for a shader stays in the browser until the next picture. While the page loads there is none, so call `flush()` on the WebGL context after ordering (`ahead` in `main.js`).
+- Such pauses show only on a first visit, because the browser keeps finished shaders. Test with a new browser profile.
 - Never write a second output from a shader. The alpha of the picture already carries what the effects need: solid hand-written materials write 1, car parts 3.
 - A normal of length zero gives NaN, which shows as glowing white.
 
 **Drawing**
+- One processor core limits the frame rate, not the graphics card. What costs is the number of objects and draws, so join what never moves on its own (`together` in `lean.js`) and mark what stands still (`still`).
 - On computers the page's own canvas has no depth buffer. Everything 3D goes through `post.js`; drawing straight to the canvas puts the ground over everything.
 - New large surfaces are drawn after the ground (`renderOrder`), as the sea is.
 - Cars, people and objects must not appear or vanish close to the player. `Near` in `world.js` is renewed only every 25 m, so don't choose a model by it: `Crowd.pick` in `cells.js` does that for every picture.
+- A canvas that becomes a texture gets `getContext('2d', { willReadFrequently: true })`. Without it the graphics card paints it, and while the game loads each one has to wait for that.
 - Never call `closePath` thousands of times on one `Path2D`: the time grows with the square.
 
 **The map**
@@ -125,6 +134,7 @@ Units are metres. x points east, z points south, y up. The front of a car points
 **Sound**
 - Something that happens often is played with `sfx()` in `sound.js`: it takes another take each time and moves its pitch a little. Notes that mean something (`beep`, `gate`, `win`) stay in tune.
 - Most people listen on a laptop or a phone, which play almost nothing below 200 Hz. A new sound needs its weight above that; `node tests/sfx.js` checks crashes and engines this way.
+- `engine.js` also runs as a worker, which makes the engine sounds while the game loads. It can't use anything of the page.
 - `audio/takes.bin` holds recordings and is not in the repository, because most of them may not be passed on as files. `art/takes.py` makes it. Without it the browser reports one missing file and the game plays the sounds of `sfx.js`, so every sound needs a version there or in `sound.js`.
 
 **The event for the fastest lap**
@@ -142,6 +152,11 @@ Units are metres. x points east, z points south, y up. The front of a car points
 - Measure a panel only after `document.getAnimations()` has finished.
 
 **Loading**
+- `town.js` runs `raise()` from `facade.js` in a worker, over the same map. Without the worker the page does it itself, so `raise()` has to work in both. Test both: `npm start`, then once more with `town.js` blocked in the browser's network tools.
+- A module that the worker loads takes three.js from `./three.js`, not from `'three'` (an import map doesn't count in a worker), and doesn't touch `document` or the scene while it loads or in `raise()`.
+- What the houses leave behind goes back to the page by itself if it is in `W`, but only data: no functions, no three.js objects. Whatever has to be in the map before the first house goes into `land.js`, not into `boot()`.
+- In `boot()`, what doesn't ask where the houses stand comes before `houses.done`. `hitWalls` knows only a part of the walls until then.
+- Railings and grilles have a small shader of their own (`HOLES` in `facade.js`). Don't add them to the big one again: that made it six seconds slower to compile.
 - Everything is built on one thread, and while a long loop runs the page stands still. Put `await turn(done)` from `loading.js` in new loops that take longer than a tenth of a second or so.
 - After a change to the coast or the roads run `node art/loadmap.js`: it draws the map of the loading screen.
 

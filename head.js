@@ -1,6 +1,6 @@
 // A modelled head for people seen up close: one grid of points, dense around the nose, eyes and mouth, pushed in and out of the plain skull,
 // with the colour of lips, cheeks and shadows painted on its points. Real eyeballs sit in the sockets behind lids. Faces look towards -Z.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 
 const mix = (a, b, t) => a + (b - a) * t, step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const G = (x, s) => Math.exp(-(x / s) * (x / s)), C = c => new THREE.Color(c), D = Math.PI / 180;

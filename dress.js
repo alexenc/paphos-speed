@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { cbox, plate, sheet, join, bar } from './sti.js';
 import { crease, lathe, at } from './coachwork.js';
 import { WHEELC, VINYLC, NEONC } from './tune.js';
+import { together } from './lean.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, S = THREE.DoubleSide;
 // scoop: where a wide factory scoop starts, half its width and its height, so that a new one covers it
 // where the exhaust ends; twin: one on each side. cut: the factory wing that a different spoiler replaces, everything behind z and above y (the third number lifts y towards the rear window)
@@ -99,7 +100,7 @@ function noWing(v, L, hide) {
     if (!o.isMesh || o.userData.tuned) continue; if (o.userData.wing) { hide(o); continue; } const g = o.geometry; g.boundingBox || g.computeBoundingBox(); o.updateMatrix(); box.copy(g.boundingBox).applyMatrix4(o.matrix); if (box.max.z < c[0] || box.max.y < c[1]) continue;
     box.getCenter(mid); if (o.material.map || o.material.transparent) { if (mid.z > c[0] && mid.y > c[1]) hide(o); continue; }
     if (o.position.lengthSq() > 1e-6) { if (mid.z > c[0] && mid.y > c[1]) hide(o); continue; }
-    let q = cuts.get(g); if (!q) { const G = g.index ? g.toNonIndexed() : g, p = G.attributes.position, n = G.attributes.normal, P = [], N = []; for (let i = 0; i < p.count; i += 3) { if (winged(c, (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3)) continue; for (let k = 0; k < 3; k++) { P.push(p.getX(i + k), p.getY(i + k), p.getZ(i + k)); N.push(n.getX(i + k), n.getY(i + k), n.getZ(i + k)); } } q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); cuts.set(g, q); }
+    let q = cuts.get(g); if (!q) { const G = g.index ? g.toNonIndexed() : g, p = G.attributes.position, n = G.attributes.normal, m = G.attributes.aMix, P = [], N = [], K = []; for (let i = 0; i < p.count; i += 3) { if (winged(c, (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3)) continue; for (let k = 0; k < 3; k++) { P.push(p.getX(i + k), p.getY(i + k), p.getZ(i + k)); N.push(n.getX(i + k), n.getY(i + k), n.getZ(i + k)); if (m) K.push(...m.array.subarray((i + k) * 4, (i + k) * 4 + 4)); } } q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); if (m) q.setAttribute('aMix', new THREE.Uint16BufferAttribute(K, 4, true)); cuts.set(g, q); }
     v.dress.geo.push([o, g]); o.userData.whole = g; o.geometry = q;
   }
 }
@@ -188,5 +189,8 @@ export function dress(v, L) {
   if (L.ti && v.glass) for (const o of v.glass.children) if (o.isMesh && o.material.transparent) { d.mat.push([o, o.material]); o.material = tintOf(o.material, L.ti); }
   if (L.ne) { pad ||= new THREE.PlaneGeometry(3.5, 5.8).rotateX(-Math.PI / 2); const o = new THREE.Mesh(pad, glow(L.ne)); o.position.y = .03; o.renderOrder = 7; put(o, v.g); o.castShadow = false; }
   if (L.exh) { const F = FIT[v.kind], [x, y, z] = F.pipe, r = L.exh === 2 ? .062 : .05; for (const X of F.twin ? [x, -x] : L.exh === 2 && Math.abs(x) > .1 ? [x, x - Math.sign(x) * .14] : [x]) { const o = new THREE.Mesh(lathe([[r * .84, -.02], [r * .9, .045], [r, .05], [r * 1.02, .03], [r * .98, -.14], [r * .7, -.2]], 28).rotateX(Math.PI / 2), L.exh === 2 ? burnt() : metal()); o.position.set(X, y, z + .03); put(o, v.body); const b = new THREE.Mesh(new THREE.CircleGeometry(r * .86, 20), dark()); b.position.set(X, y, z + .012); put(b, v.body); } }
+  // what was put on the body becomes one piece for each material
+  const by = new Map(); for (const o of d.add) if (o.parent === v.body && !o.children.length && !o.material.transparent && !shared.has(o.geometry)) { const k = o.material.uuid + o.castShadow + o.renderOrder; (by.get(k) || by.set(k, []).get(k)).push(o); }
+  for (const l of by.values()) { const m = together(l); if (!m) continue; for (const o of l) { o.removeFromParent(); d.add.splice(d.add.indexOf(o), 1); } m.userData.tuned = true; v.body.add(m); d.add.push(m); d.own.push(m.geometry); }
   v.body.position.y = -L.low; for (const w of v.wheels) w.steer.rotation.z = (w.steer.position.x < 0 ? -1 : 1) * clamp(L.low, 0, .1) * .75;
 }

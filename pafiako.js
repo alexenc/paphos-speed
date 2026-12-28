@@ -1,6 +1,6 @@
 // The big roundabout at the top of the town, Pafiako Junction, where Europis Avenue leaves for the motorway,
 // and the Stelios Kyriakides Stadium beside it.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, rnd, groundH, nearRoad, offRoad, hashWall, hitWalls, inPoly } from './world.js';
 import { C, inset, ccw, area } from './kit.js';
 import { lawn, ell, M4, palm, cyp, boug } from './custom.js';

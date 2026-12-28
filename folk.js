@@ -1,7 +1,7 @@
 // People: one skinned body per person, built from bevelled sections with flat planes and crisp edges, so that faces,
 // hands, shoes and clothes read clearly. They look towards -Z and stand about 1.75 m tall.
 // The same bodies are also baked sitting down for the café terraces.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { hand } from './blob.js';
 import { head, traits, relief } from './head.js';
 

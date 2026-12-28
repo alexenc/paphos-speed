@@ -1,6 +1,6 @@
 // The church of Agioi Anargyroi (Saints Cosmas and Damian) at the crossing below Kings Avenue Mall, from a street picture and visitors' pictures of all four sides.
 // One ruler for the whole building: s runs from the front with the two bell towers to the apse in the east, v goes from the middle to the north side.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, groundH, hashWall, nearRoad } from './world.js';
 import { C } from './kit.js';
 import { CUSTOM, REAL } from './real.js';

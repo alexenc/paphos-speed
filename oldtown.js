@@ -1,7 +1,7 @@
 // The old town, Ktima: the landmarks people know, each modelled from photographs on its mapped footprint.
 // Town Hall, Municipal Library and 28 October Square, the schools and their gateway, the two churches, the mosque,
 // the hammam, the covered market, the District Administration, and the ordinary streets between them.
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import { W, rnd, groundH, nearRoad, hashWall, hitWalls, inPoly } from './world.js';
 import { C, inset, ccw } from './kit.js';
 import { CORE, SQ } from './ktima.js';
