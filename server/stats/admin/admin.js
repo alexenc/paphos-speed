@@ -6,7 +6,7 @@ let days = 7, all = false, last = null, asked = 0;
 const post = (u, b) => fetch(u, { method: 'POST', body: JSON.stringify(b || {}) });
 // a table: heads as [name, right-aligned, only on wide screens]; a cell is text or an element
 function table(at, heads, rows, none = 'Nothing yet') {
-  const box = $(at); box.replaceChildren(); if (!rows.length) return box.append(el('p', none, 'small')); const t = el('table'), h = el('tr'), cls = i => [heads[i][1] && 'r', heads[i][2] && 'wide'].filter(Boolean).join(' '); heads.forEach((x, i) => h.append(el('th', x[0], cls(i)))); const th = el('thead'), tb = el('tbody'); th.append(h);
+  const box = $(at); box.replaceChildren(); if (!rows.length) return box.append(el('p', none, 'small')); const t = el('table'), h = el('tr'), cls = i => [heads[i][1] && 'r', heads[i][2] && 'wide'].filter(Boolean).join(' '); heads.forEach((x, i) => { const q = el('th', undefined, cls(i)); q.append(x[0]); h.append(q); }); const th = el('thead'), tb = el('tbody'); th.append(h);
   for (const r of rows) { const tr = el('tr'); r.forEach((c, i) => { const d = el('td', undefined, cls(i)); d.append(c); tr.append(d); }); tb.append(tr); } t.append(th, tb); const s = el('div', undefined, 'scroll'); s.append(t); box.append(s);
 }
 // a long list starts with ten rows
@@ -48,26 +48,48 @@ async function person(no) {
   a.append(s, x); B.replaceChildren(el('h2', `Player #${p.no}`), el('p', `First seen ${when(p.first)}. ${many(p.visits.length, 'visit')}${p.visits.length === 100 ? ' shown' : ''}.`, 'small'), l, t, a, ul); $('who').showModal();
 }
 // ---------- the event for the fastest lap: every lap is on the board at once, and here it can be taken off
-let race = null, editing = 0, shownEvent = 0;
+let race = null, editing = 0, shownEvent = 0, view = 'board', page = 1, askedRace = 0; const picked = new Set();
 const lapT = ms => `${Math.floor(ms / 6e4)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${String(ms % 1000).padStart(3, '0')}`, full = t => new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), local = t => new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
-async function raceDo(b) { const r = await post('/admin/race', b).catch(() => 0); $('raceE').textContent = r?.ok ? '' : r ? (await r.json().catch(() => ({}))).error || 'That did not work.' : 'No connection. Try again.'; await loadRace(); return !!r?.ok; }
-async function loadRace() { const r = await fetch('/admin/race' + (shownEvent ? '?event=' + shownEvent : '')).catch(() => 0); if (r?.ok) { race = await r.json(); drawRace(); } }
-function drawRace() {
-  const { events, now, laps, off } = race, e = events.find(q => q.id === race.event), on = e && now >= e.start && now < e.stop, flags = laps.filter(l => l.flags.length).length;
-  $('raceS').textContent = !e ? 'There is no event yet.' : `${e.title}: ${on ? 'running' : now < e.start ? 'not started yet' : 'over'}, ${full(e.start)} to ${full(e.stop)}. ${many(laps.length, 'player')} on the board${flags ? `, ${flags} with a flag` : ''}.`; $('raceEdit').hidden = !e; $('raceEnd').hidden = !on; $('raceH').hidden = !e;
-  $('racePick').hidden = events.length < 2; $('racePick').replaceChildren(...events.map(q => new Option(`${q.title}, ${day(new Date(q.start).toISOString().slice(0, 10))}`, q.id, false, q.id === race.event)));
-  const act = (t, b) => { const x = el('button', t); x.onclick = () => raceDo(b); return x; }, who = l => { const d = el('div'); d.append(l.name, el('small', `Player ${l.racer}`)); return d; }, what = l => { const d = el('div', car(l.car)); d.append(el('small', l.parts)); for (const f of l.flags) d.append(el('span', f, 'flag')); return d; };
-  if (e) long('raceL', [['', 1], ['Time', 1], ['Player'], ['Car and upgrades'], ['Driven', 0, 1], ['']], laps.map((l, i) => { const a = el('div'); a.append(act('Revoke', { do: 'revoke', id: l.id, on: true }), act('Block player', { do: 'block', id: l.racer, on: true })); return [i + 1, lapT(l.ms), who(l), what(l), when(l.at), a]; }), 'Nobody has driven a lap yet.'); else $('raceL').replaceChildren();
-  $('raceG').replaceChildren(); if (off.length) { const box = el('div'); box.id = 'raceO'; $('raceG').append(el('h3', 'Taken off the board'), box); table('raceO', [['Time', 1], ['Player'], ['Car and upgrades'], ['']], off.map(l => [lapT(l.ms), who(l), what(l), l.blocked ? act('Unblock player', { do: 'block', id: l.racer, on: false }) : act('Put back', { do: 'revoke', id: l.id, on: false })])); }
+async function raceDo(b) { const r = await post('/admin/race', b).catch(() => 0); $('raceE').textContent = r?.ok ? '' : r ? (await r.json().catch(() => ({}))).error || 'That did not work.' : 'No connection. Try again.'; if (r?.ok) picked.clear(); await loadRace(); return !!r?.ok; }
+async function loadRace() { const n = ++askedRace, r = await fetch('/admin/race?' + new URLSearchParams({ event: shownEvent, view, page, find: $('raceQ').value.trim() })).catch(() => 0); if (r?.ok) { const j = await r.json(); if (n === askedRace) { race = j; page = j.page; drawRace(); } } }
+const go = (v, p = 1) => { view = v; page = p; picked.clear(); $('raceU').replaceChildren(); return loadRace(); };
+// revoke, block or clear the flag of some laps, with a way back. Only what really changes is sent, so Undo puts back exactly that
+const ACTS = { revoke: ['Revoke', 'Put back', 'gone', 'lap', 'Revoked', 'Put back'], block: ['Block player', 'Unblock player', 'blocked', 'player', 'Blocked', 'Unblocked'], fine: ['Clear the flag', 'Flag it again', 'fine', 'lap', 'Flag cleared on', 'Flag is back on'] };
+const able = (l, what, on) => !!l[ACTS[what][2]] !== on && (what !== 'fine' || l.flags.length > 0);
+async function raceAct(what, on, L) {
+  const A = ACTS[what], ids = [...new Set(L.filter(l => able(l, what, on)).map(l => what === 'block' ? l.racer : l.id))]; if (!ids.length) return; const names = [...new Set(L.map(l => l.name))]; if (!await raceDo({ do: what, on, ids })) return;
+  const u = el('button', 'Undo', 'more'); u.onclick = async () => { u.disabled = true; if (await raceDo({ do: what, on: !on, ids })) $('raceU').replaceChildren(el('span', 'Undone.')); else u.disabled = false; }; $('raceU').replaceChildren(el('span', `${A[on ? 4 : 5]} ${many(ids.length, A[3])}${names.length === 1 ? ` (${names[0]})` : ''}.`), u);
 }
+function drawPicked() {
+  const L = race.laps.filter(l => picked.has(l.id)), B = $('raceB'); B.hidden = !L.length; if (!L.length) return; B.replaceChildren(el('b', `${L.length} selected`));
+  for (const [w, on] of [['revoke', true], ['revoke', false], ['block', true], ['block', false], ['fine', true]]) if (L.some(l => able(l, w, on))) { const x = el('button', ACTS[w][on ? 0 : 1] + (w === 'block' && L.length > 1 ? 's' : ''), 'more'); x.onclick = () => raceAct(w, on, L); B.append(x); }
+}
+function drawRace() {
+  const { events, now, laps, counts } = race, e = events.find(q => q.id === race.event), on = e && now >= e.start && now < e.stop;
+  $('raceS').textContent = !e ? 'There is no event yet.' : `${e.title}: ${on ? 'running' : now < e.start ? 'not started yet' : 'over'}, ${full(e.start)} to ${full(e.stop)}. ${many(counts.board, 'player')} on the board, ${many(counts.laps, 'lap')}.`; $('raceEdit').hidden = !e; $('raceEnd').hidden = !on; $('raceH').hidden = $('raceV').hidden = $('raceQ').hidden = !e;
+  $('racePick').hidden = events.length < 2; $('racePick').replaceChildren(...events.map(q => new Option(`${q.title}, ${day(new Date(q.start).toISOString().slice(0, 10))}`, q.id, false, q.id === race.event)));
+  $('raceV').replaceChildren(...[['board', 'Board'], ['flag', 'With a flag'], ['laps', 'Every lap'], ['off', 'Taken off']].map(([v, t]) => { const x = el('button', `${t} `); x.append(el('span', num(counts[v]))); x.setAttribute('aria-pressed', v === race.view); x.onclick = () => go(v); return x; }));
+  const act = (l, w, on) => { const x = el('button', ACTS[w][on ? 0 : 1]); x.onclick = () => raceAct(w, on, [l]); return x; };
+  const who = l => { const d = el('div', l.name), b = el('button', `Player ${l.racer}`); b.onclick = () => { $('raceQ').value = '#' + l.racer; go('laps'); }; d.append(el('br'), b); return d; };
+  const what = l => { const d = el('div', car(l.car)); d.append(el('small', l.parts)); if (l.flags.length) d.append(el('span', l.flags.join('. '), l.fine ? 'flag fine' : 'flag')); return d; };
+  const tick = (label, on, f) => { const l = el('label', undefined, 'tick'), b = el('input'); b.type = 'checkbox'; b.checked = on; b.setAttribute('aria-label', label); b.onchange = () => f(b.checked); l.append(b); return l; }, boxes = [];
+  const every = tick('Select all on this page', laps.length > 0 && laps.every(l => picked.has(l.id)), v => { for (const [l, b] of boxes) { b.checked = v; v ? picked.add(l.id) : picked.delete(l.id); } drawPicked(); });
+  const none = $('raceQ').value.trim() ? 'No lap fits that search.' : { board: 'Nobody has driven a lap yet.', flag: 'No lap on the board has a flag.', laps: 'Nobody has driven a lap yet.', off: 'Nothing has been taken off the board.' }[race.view];
+  if (e) table('raceL', [[every], ['Place', 1], ['Time', 1], ['Player'], ['Car and upgrades'], ['Driven', 0, 1], ['']], laps.map(l => {
+    const k = tick(`Select the lap of ${l.name}`, picked.has(l.id), v => { v ? picked.add(l.id) : picked.delete(l.id); every.firstChild.checked = laps.every(l => picked.has(l.id)); drawPicked(); }); boxes.push([l, k.firstChild]);
+    const a = el('div'); a.append(act(l, 'revoke', !l.gone), act(l, 'block', !l.blocked)); if (l.flags.length && !l.gone && !l.blocked) a.append(act(l, 'fine', !l.fine)); return [k, l.gone ? 'revoked' : l.blocked ? 'blocked' : l.place || '', lapT(l.ms), who(l), what(l), when(l.at), a];
+  }), none); else $('raceL').replaceChildren();
+  $('raceP').hidden = race.pages < 2; $('racePrev').disabled = race.page < 2; $('raceNext').disabled = race.page >= race.pages; $('raceAt').textContent = `${num(race.from + 1)} to ${num(race.from + laps.length)} of ${num(race.found)}`; drawPicked();
+}
+{ const step = d => async () => { await go(view, page + d); $('raceV').scrollIntoView({ block: 'nearest' }); }; $('racePrev').onclick = step(-1); $('raceNext').onclick = step(1); let t; $('raceQ').oninput = () => { clearTimeout(t); t = setTimeout(() => go(view), 250); }; }
 const raceForm = e => { editing = e?.id || 0; $('raceF').hidden = false; $('raceT').value = e?.title || 'Fastest lap in Paphos'; $('raceA').value = local(e?.start || Date.now()); $('raceD').value = e ? Math.max(1, Math.round((e.stop - e.start) / 864e5)) : 5; $('raceOk').textContent = e ? 'Save' : 'Create the event'; $('raceT').focus(); };
-$('raceNew').onclick = () => raceForm(); $('raceEdit').onclick = () => raceForm(race.events.find(q => q.id === race.event)); $('raceNo').onclick = () => { $('raceF').hidden = true; }; $('racePick').onchange = e => { shownEvent = +e.target.value; loadRace(); };
+$('raceNew').onclick = () => raceForm(); $('raceEdit').onclick = () => raceForm(race.events.find(q => q.id === race.event)); $('raceNo').onclick = () => { $('raceF').hidden = true; }; $('racePick').onchange = e => { shownEvent = +e.target.value; go(view); };
 $('raceF').onsubmit = async e => { e.preventDefault(); if (await raceDo({ do: 'event', id: editing, title: $('raceT').value, start: new Date($('raceA').value).getTime(), days: +$('raceD').value })) $('raceF').hidden = true; };
 { let sure = 0; $('raceEnd').onclick = async () => { if (!sure) { sure = 1; $('raceEnd').textContent = 'Press again to end it'; setTimeout(() => { sure = 0; $('raceEnd').textContent = 'End it now'; }, 4000); return; } sure = 0; await raceDo({ do: 'end', id: race.event }); }; }
 
 async function load() {
   const n = ++asked; for (const b of $('range').children) b.setAttribute('aria-pressed', +b.dataset.d === days); const r = await fetch('/admin/data?days=' + days).catch(() => 0); if (n !== asked) return;
-  if (r?.status === 401) { $('app').hidden = $('out').hidden = true; $('in').hidden = false; if ($('who').open) $('who').close(); $('pw').focus(); return; } $('in').hidden = true; $('app').hidden = $('out').hidden = false; $('fail').textContent = r?.ok ? '' : 'The numbers could not be loaded. Trying again in a minute.'; if (r?.ok) { draw(await r.json()); loadRace(); }
+  if (r?.status === 401) { $('app').hidden = $('out').hidden = true; $('in').hidden = false; if ($('who').open) $('who').close(); $('pw').focus(); return; } $('in').hidden = true; $('app').hidden = $('out').hidden = false; $('fail').textContent = r?.ok ? '' : 'The numbers could not be loaded. Trying again in a minute.'; if (r?.ok) { draw(await r.json()); if (!picked.size && !document.activeElement?.closest('#raceL')) loadRace(); }
 }
 $('f').onsubmit = async e => { e.preventDefault(); $('err').textContent = ''; const r = await post('/admin/login', { password: $('pw').value }).catch(() => 0); if (r?.ok) { $('pw').value = ''; load(); } else $('err').textContent = r ? (await r.json().catch(() => ({}))).error || 'That did not work.' : 'No connection. Try again.'; };
 $('range').onclick = e => { if (e.target.dataset.d) { days = +e.target.dataset.d; load(); } }; $('find').oninput = () => last && places(last); $('out').onclick = async () => { await post('/admin/logout'); load(); }; $('me').onchange = async e => { const r = await post('/admin/me', { count: !e.target.checked }).catch(() => 0); if (!r?.ok) e.target.checked = !e.target.checked; };

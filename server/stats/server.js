@@ -137,7 +137,7 @@ const web = http.createServer(async (q, r) => {
     if (q.method === 'GET' && p === '/stats/rooms') return out(200, { rooms: open() });
     if (q.method === 'GET' && Object.hasOwn(OPEN, p)) return out(200, files[OPEN[p]], { 'Content-Type': TYPE[path.extname(OPEN[p])], ...(p.endsWith('woff2') ? { 'Cache-Control': 'public, max-age=604800' } : {}) });
     const secure = `Path=/; Secure; HttpOnly; SameSite=Lax`, a = net(addr(q)), racer = cookie(q, COOKIE);
-    if (q.method === 'GET' && p === '/stats/race') return out(200, race.state(racer));                                             // the event and its board
+    if (q.method === 'GET' && p === '/stats/race') return race.look(a) ? out(200, race.state(racer, u.searchParams.get('page') || 1, u.searchParams.get('find') || '')) : out(429, { error: 'Too much' });                                             // the event and its board
     if (q.method === 'POST') {
       if (!ours(q)) return out(403, { error: 'Not from this site' }); const n = (flood.get(a) || 0) + 1; flood.set(a, n); if (n > 600) return out(429, { error: 'Too much' });
       if (p === '/stats/hit') { const b = json(await body(q, 8192)); if (!cookie(q, 'paphos_skip')) tx(() => hit(b, addr(q), String(q.headers['user-agent'] || ''))); r.writeHead(204, SAFE); return r.end(); }
@@ -157,7 +157,7 @@ const web = http.createServer(async (q, r) => {
       if (p === '/admin/note') { const b = json(await body(q, 2000)); run('UPDATE players SET note=? WHERE no=?', String(b?.note ?? '').slice(0, 200), +b?.no || 0); return out(200, { ok: 1 }); }
     }
     if (q.method === 'GET' && p === '/admin/data') return signed(q) ? out(200, { ...summary([1, 7, 30, 365].includes(+u.searchParams.get('days')) ? +u.searchParams.get('days') : 7), skipped: !!cookie(q, 'paphos_skip') }) : out(401, { error: 'Sign in' });
-    if (q.method === 'GET' && p === '/admin/race') return signed(q) ? out(200, race.admin(+u.searchParams.get('event') || 0)) : out(401, { error: 'Sign in' });
+    if (q.method === 'GET' && p === '/admin/race') return signed(q) ? out(200, race.admin(+u.searchParams.get('event') || 0, u.searchParams.get('view') || 'board', u.searchParams.get('page') || 1, u.searchParams.get('find') || '')) : out(401, { error: 'Sign in' });
     if (q.method === 'GET' && p === '/admin/player') { if (!signed(q)) return out(401, { error: 'Sign in' }); const x = player(+u.searchParams.get('no') || 0); return x ? out(200, x) : out(404, { error: 'Gone' }); }
     out(404, { error: 'Not found' });
   } catch (e) { if (!r.headersSent && !r.destroyed) out(e.code === 413 ? 413 : 500, { error: 'That did not work' }); if (e.code !== 413) console.log('error:', p, e.message); }
