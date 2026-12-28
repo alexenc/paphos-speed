@@ -16,7 +16,7 @@ const HELP = {
     ['Both', [['Right stick', 'Look around'], ['Y', 'In or out of a car'], ['B', 'Camera'], ['View', 'Map']]]]],
 };
 
-export function makePause({ press, touch }) {
+export function makePause({ press, touch, auto }) {
   const box = $('optP'), subs = [...box.querySelectorAll('.sub')], buttons = [...box.querySelectorAll('[data-sub]')];
   const show = id => { for (const s of subs) s.hidden = s.id !== id; for (const b of buttons) if (b.dataset.sub) b.setAttribute('aria-expanded', b.dataset.sub === id); box.classList.toggle('more', !!id); };
   for (const b of buttons) b.onclick = () => show($(b.dataset.sub)?.hidden ? b.dataset.sub : '');
@@ -31,7 +31,7 @@ export function makePause({ press, touch }) {
   const tabs = $('optK'), list = $('optH'), kinds = touch ? ['touch', 'keys', 'pad'] : ['keys', 'pad'];
   const help = k => {
     for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.kind === k);
-    list.replaceChildren(...HELP[k][1].map(([name, rows]) => { const d = el('div'), u = el('ul'); d.append(el('h4', name), u); for (const [keys, does] of rows) { const li = el('li'), s = el('span'); s.append(...keys.split('|').map(t => el('kbd', t))); li.append(s, el('span', does)); u.append(li); } return d; }));
+    list.replaceChildren(...HELP[k][1].map(([name, rows]) => { const d = el('div'), u = el('ul'); d.append(el('h4', name), u); for (const [keys, does] of rows) { if (auto && /^(Gear|Manual)/.test(does)) continue; const li = el('li'), s = el('span'); s.append(...keys.split('|').map(t => el('kbd', t))); li.append(s, el('span', does)); u.append(li); } return d; }));
   };
   for (const k of kinds) { const b = el('button', HELP[k][0]); b.type = 'button'; b.dataset.kind = k; b.onclick = () => help(k); tabs.append(b); }
   glide(tabs); glide(box.querySelector('nav'));

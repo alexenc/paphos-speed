@@ -23,7 +23,9 @@ function entry() {
 }
 
 const GROW = matchMedia('(pointer: coarse)').matches ? 1.6 : 3;            // a phone can't spare the memory, a computer saves the time for copying
-const grow = (a, n) => { const b = new a.constructor(n); b.set(a); return b; };
+// Arrays that became too small are used again by the next one that grows to that size. Left as rubbish they filled three times the memory of the city, more than a phone has
+const POOL = new Map(), poolOf = (T, n) => { const k = T.name + n; return POOL.get(k) || POOL.set(k, []).get(k); };
+export const spare = a => { if (a) poolOf(a.constructor, a.length).push(a); }, grow = (a, n) => { const b = poolOf(a.constructor, n).pop() || new a.constructor(n); b.set(a); spare(a); return b; }, dropSpare = () => POOL.clear();
 const CUT = new Uint8Array(256); for (const k of [12, 47, 49, 50]) CUT[k] = 1;                                    // railings and grilles with holes: they go into a mesh of their own, so that solid walls can hide things early
 // takes the same calls as Buf in world.js
 export class Wall {
@@ -94,7 +96,7 @@ export const CITY = { whole: true, on: [], mats: null, gl: null, scene: null, nv
     const G = b.c.length * 2, cnt = new Uint32Array(G * NC), at = new Uint32Array(G * NC); for (let i = 0; i < b.nt; i++) { const w = b.w[i]; cnt[((w >> 4) * 2 + (w >> 3 & 1)) * NC + NC - 1 - (w & 7)]++; }
     for (let i = 0, s = 0; i < cnt.length; i++) { at[i] = s; s += cnt[i]; } const X = this.X, x = b.x, o0 = this.ni, v0 = this.nv; const to = at.slice(); for (let i = 0; i < b.nt; i++) { const w = b.w[i], o = o0 + to[((w >> 4) * 2 + (w >> 3 & 1)) * NC + NC - 1 - (w & 7)]++ * 3; X[o] = x[i * 3] + v0; X[o + 1] = x[i * 3 + 1] + v0; X[o + 2] = x[i * 3 + 2] + v0; }
     for (let g = 0; g < G; g++) { let s = 0; const N = []; for (let c = 0; c < NC; c++) N.push(s += cnt[g * NC + c]); if (!s) continue; const q = b.c[g >> 1], r = Math.hypot(q[3] - q[0], q[4] - q[1], q[5] - q[2]) / 2 + .01; this.rows[g & 1].push([(q[0] + q[3]) / 2, (q[1] + q[4]) / 2, (q[2] + q[5]) / 2, r, o0 / 3 + at[g * NC], ...N]); this.own[g & 1].push(h); this.far[g & 1].push(b.near ? 0 : 1); this.box[g & 1].push(q); }
-    this.nv += b.n; this.ni += b.nt * 3; b.p = b.m = b.t = b.x = b.w = b.c = b.cm = null; return h;
+    this.nv += b.n; this.ni += b.nt * 3; for (const a of [b.p, b.m, b.t, b.x, b.w]) spare(a); b.p = b.m = b.t = b.x = b.w = b.c = b.cm = null; return h;
   },
   flush() {
     if (!this.ni) return;
@@ -115,7 +117,7 @@ export const CITY = { whole: true, on: [], mats: null, gl: null, scene: null, nv
     const at = (a, type, k, size, norm) => { const q = new THREE.GLBufferAttribute(buf(gl.ARRAY_BUFFER, a), type, k, size, nv); q.normalized = !!norm; return q; }, A = { aP: at(P, gl.SHORT, 4, 2), aM: at(M, gl.BYTE, 4, 1), aU: at(U, gl.FLOAT, 2, 4) }, ix = new THREE.GLBufferAttribute(buf(gl.ELEMENT_ARRAY_BUFFER, X), gl.UNSIGNED_INT, 1, 4, X.length); gl.bindBuffer(gl.ARRAY_BUFFER, null); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null); this.r.resetState();
     for (const c of [0, 1]) if (lists[c].rows.length) { const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]); g.index = ix; const m = new Cells(g, this.mats[c]); m.customDepthMaterial = DEPTH; m.castShadow = m.receiveShadow = true; m.list(lists[c].rows, lists[c].own, lists[c].blocks); this.scene.add(m); this.on.push(m); }
   },
-  end() { this.flush(); this.P = this.M = this.U = this.X = null; const a = new Float32Array(Math.ceil(T.n / 512) * 4096); a.set(T.a.subarray(0, T.n * 8)); this.records(a, T.n); T.a = T.h = null; },
+  end() { this.flush(); this.P = this.M = this.U = this.X = null; const a = new Float32Array(Math.ceil(T.n / 512) * 4096); a.set(T.a.subarray(0, T.n * 8)); this.records(a, T.n); T.a = T.h = null; dropSpare(); },
   records(a, n) { const w = 1024, h = a.length / 4 / w, t = table.value = new THREE.DataTexture(a, w, h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; t.onUpdate = () => { t.image = { data: null, width: w, height: h }; }; stats.table = n; } };
 
 const DECODE = `#undef USE_BATCHING
@@ -132,9 +134,11 @@ const DEPTH = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking
 // ---------- everything else that never moves: meshes that share a material become one mesh of cells
 const plainDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, colorWrite: false }); plainDepth.onBeforeCompile = s => { s.vertexShader = '#undef USE_BATCHING\n' + s.vertexShader; }; plainDepth.customProgramCacheKey = () => 'plainCells';
 const unbatch = m => { if (m.userData.cells) return m; m.userData.cells = 1; const o = m.onBeforeCompile, k = m.customProgramCacheKey; m.onBeforeCompile = function (s, r) { o.call(m, s, r); s.vertexShader = '#undef USE_BATCHING\n' + s.vertexShader; }; const key = k === THREE.Material.prototype.customProgramCacheKey ? o.toString() : null; m.customProgramCacheKey = () => 'uc' + (key ?? k.call(m)); return m; };
-const sizes = { Float32Array: Float32Array, Int8Array: Int8Array, Uint16Array: Uint16Array, Uint8Array: Uint8Array, Int16Array: Int16Array };
+const KIND = { Int8Array: 5120, Uint8Array: 5121, Int16Array: 5122, Uint16Array: 5123, Uint32Array: 5125, Float32Array: 5126 };
+function sent(a, index) { const gl = CITY.gl, t = index ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER, b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, a.array, gl.STATIC_DRAW); gl.bindBuffer(t, null); const q = new THREE.GLBufferAttribute(b, KIND[a.array.constructor.name], a.itemSize, a.array.BYTES_PER_ELEMENT, a.count); q.normalized = a.normalized; return q; }
 const spread = v => { v = (v | v << 4) & 0xF0F; v = (v | v << 2) & 0x3333; return (v | v << 1) & 0x5555; }, curve = q => spread(Math.floor(q[0] / 330) + 64) | spread(Math.floor(q[2] / 330) + 64) << 1;    // neighbours on the map stay neighbours in the list
-export function gather(scene, pickable, size = 330) {
+// now: send them to the graphics card at once. On a phone the first picture comes long after, and until then each would be kept twice
+export function gather(scene, pickable, now = false, size = 330) {
   const by = new Map(); for (const m of scene.children) { if (!pickable(m)) continue; const g = m.geometry, k = [m.material.uuid, m.renderOrder, m.castShadow, m.receiveShadow, ...Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize + g.attributes[k].array.constructor.name)].join(); (by.get(k) || by.set(k, []).get(k)).push(m); }
   let gone = 0; for (const L of by.values()) {
     let nv = 0, ni = 0; for (const m of L) { nv += m.geometry.attributes.position.count; ni += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count; } const A = {}, g0 = L[0].geometry; for (const k in g0.attributes) { const a = g0.attributes[k]; A[k] = new THREE.BufferAttribute(new a.array.constructor(nv * a.itemSize), a.itemSize, a.normalized); }
@@ -145,7 +149,7 @@ export function gather(scene, pickable, size = 330) {
       const P = A.position.array, ix = g.index?.array, nt = (ix ? ix.length : n) / 3, cm = new Map(), C = [], w = new Uint32Array(nt); for (let t = 0; t < nt; t++) { const a = (ix ? ix[t * 3] : t * 3) + v0, b = (ix ? ix[t * 3 + 1] : t * 3 + 1) + v0, c = (ix ? ix[t * 3 + 2] : t * 3 + 2) + v0, k = Math.floor((P[a * 3] + P[b * 3] + P[c * 3]) / 3 / size) * 65536 + Math.floor((P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3 / size); let i = cm.get(k); if (i === undefined) { cm.set(k, i = C.length); C.push([1e9, 1e9, 1e9, -1e9, -1e9, -1e9, 0]); } const q = C[i]; q[6]++; w[t] = i; for (let h = 0; h < 3; h++) { const j = (h ? h > 1 ? c : b : a) * 3; for (let e = 0; e < 3; e++) { const v = P[j + e]; if (v < q[e]) q[e] = v; if (v > q[e + 3]) q[e + 3] = v; } } }
       let s = i0 / 3; const to = []; C.map((q, i) => i).sort((a, b) => curve(C[a]) - curve(C[b])).forEach(i => { const q = C[i], a = s; s += q[6]; rows.push([(q[0] + q[3]) / 2, (q[1] + q[4]) / 2, (q[2] + q[5]) / 2, Math.hypot(q[3] - q[0], q[4] - q[1], q[5] - q[2]) / 2 + .05, a, ...Array(NC).fill(q[6])]); to[i] = a; }); for (let t = 0; t < nt; t++) { const o = to[w[t]]++ * 3; for (let e = 0; e < 3; e++) X[o + e] = (ix ? ix[t * 3 + e] : t * 3 + e) + v0; } v0 += n; i0 += nt * 3; scene.remove(m); if (!m.userData.shared) g.dispose(); gone++;
     }
-    const g = new THREE.BufferGeometry(); for (const k in A) { g.setAttribute(k, A[k]); A[k].onUpload(FREE); } g.setIndex(new THREE.BufferAttribute(X, 1)); g.index.onUpload(FREE); const m = new Cells(g, unbatch(L[0].material)); m.customDepthMaterial = plainDepth; m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.renderOrder = L[0].renderOrder; m.list(rows, []); scene.add(m); CITY.on.push(m);
+    const g = new THREE.BufferGeometry(); if (now) CITY.r.resetState(); for (const k in A) { g.setAttribute(k, now ? sent(A[k]) : A[k]); A[k].onUpload(FREE); } const ix = new THREE.BufferAttribute(X, 1); if (now) { g.index = sent(ix, true); CITY.r.resetState(); } else { g.setIndex(ix); ix.onUpload(FREE); } const m = new Cells(g, unbatch(L[0].material)); m.customDepthMaterial = plainDepth; m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; m.renderOrder = L[0].renderOrder; m.list(rows, []); scene.add(m); CITY.on.push(m);
   } return gone;
 }
 // what gather() will make of a mesh, as far as its shader is concerned: main.js asks for the shader long before

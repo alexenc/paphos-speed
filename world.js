@@ -8,7 +8,7 @@ import { TEX, TEXF } from './tex.js';
 import { mergeUV } from './district.js';
 import { plantTrees } from './trees.js';
 import { buildSea } from './sea.js';
-import { Crowd } from './cells.js';
+import { Crowd, grow, spare } from './cells.js';
 
 export const W = {};               // everything other modules need to know about the map
 // phones get a lighter city: a browser tab there may use far less memory than on a computer
@@ -153,7 +153,7 @@ export function route(from, to) {                                 // A* over str
 // ---------- geometry helpers
 class Grow {                                                             // a typed array that grows: far lighter than a plain list of numbers
   constructor(T, n = 192) { this.T = T; this.a = new T(n); this.length = 0; }
-  room(k) { if (this.length + k > this.a.length) { const b = new this.T(Math.max(this.a.length * 1.7 | 0, this.length + k)); b.set(this.a); this.a = b; } }
+  room(k) { if (this.length + k > this.a.length) this.a = grow(this.a, Math.max(this.a.length * 1.7 | 0, this.length + k)); }
   push(...v) { this.room(v.length); for (let i = 0; i < v.length; i++) this.a[this.length++] = v[i]; }
   done() { return this.a.slice(0, this.length); }
 }
@@ -168,7 +168,7 @@ class Buf {
   mesh(mat) {
     const g = new THREE.BufferGeometry(), at = (n, a, k, z) => g.setAttribute(n, new THREE.BufferAttribute(a.done(), k, z));
     at('position', this.p, 3); at('normal', this.n, 4, true); at('color', this.c, 4, true); if (this.f.length) at('fac', this.f, 4); if (this.d.length) at('fad', this.d, 3);
-    g.setIndex(new THREE.BufferAttribute(this.i.done(), 1)); g.computeBoundingSphere(); for (const k in g.attributes) g.attributes[k].onUpload(FREE); g.index.onUpload(FREE); this.p = this.n = this.c = this.f = this.d = this.i = null; const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.userData.still = true; return m;
+    g.setIndex(new THREE.BufferAttribute(this.i.done(), 1)); g.computeBoundingSphere(); for (const k in g.attributes) g.attributes[k].onUpload(FREE); g.index.onUpload(FREE); for (const k of ['p', 'n', 'c', 'f', 'd', 'i']) { spare(this[k].a); this[k] = null; } const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.userData.still = true; return m;
   }
 }
 export const col = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
