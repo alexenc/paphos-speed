@@ -5,6 +5,7 @@ import { merge, at } from './cars.js';
 import { buildEntrance, ARCH } from './entrance.js';
 import { NAME, WIDTH, SECTORS, LANES, ACCESS } from './achna.js';
 import { C, HALF, OUT, trace, locate, near } from './track.js';
+import { recorder } from './telemetry.js';
 
 const TRACE = 20, TRAIL = .2;                                              // TRACE: metres between two noted times of a lap. TRAIL: seconds between two noted places, for the event (event.js)
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -86,7 +87,7 @@ export function buildCircuit(scene) {
 }
 
 // ---------- timing
-// G: scene, me(), save, store, toast, beep, multi(), names(kind), hidden()
+// G: scene, me(), inp (what the driver does), save, store, toast, beep, multi(), names(kind), hidden()
 export function makeCircuit(G) {
   const rec = G.save.circuit ||= {}; rec.own ||= {}; rec.pals ||= {}; rec.sec ||= [0, 0, 0]; rec.laps ||= 0;   // own: your best lap with each car; pals: the best lap of each friend you have driven with; sec: your best sectors
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, valid = t => typeof t === 'number' && isFinite(t) && t > 20 && t < 1800;
@@ -96,13 +97,13 @@ export function makeCircuit(G) {
   // everybody's best lap, fastest first: your own with each car, and one for each friend
   const entries = () => [...Object.entries(rec.own).map(([k, r]) => ({ me: true, n: 'You', k, t: r.t, s: r.s })), ...Object.entries(rec.pals).map(([n, r]) => ({ n, k: r.k, t: r.t, s: r.s }))].sort((a, b) => a.t - b.t);
   const best = () => entries()[0], mine = () => entries().find(e => e.me), topSec = i => Math.min(...[rec.sec[i], ...Object.values(rec.pals).map(r => r.s[i])].filter(v => v > 0));
-  const start = t => { n++; L = { n, t, i: 0, split: [], from: 0, dirty: false, tr: [0], way: [] }; marks = []; G.started?.(); };
+  const start = t => { n++; L = { n, t, i: 0, split: [], from: 0, dirty: false, tr: [0], way: [], rec: recorder() }; marks = []; G.started?.(); };
   const off = () => { L = null; n = 0; marks = []; lastLap = null; };
   function split(i, t) {                                                    // violet: faster than anybody; green: your own best; yellow: slower
     const v = t - L.from; L.from = t; L.split[i] = v; const top = topSec(i), own = rec.sec[i]; marks[i] = L.dirty ? 'bad' : !(v > top) ? 'top' : !own || v < own ? 'own' : 'slow'; if (!L.dirty && (!own || v < own)) rec.sec[i] = v; G.beep(marks[i] === 'top' ? 1240 : 940, .1);
   }
   function finish(t) {
-    split(2, t); const kind = G.me().kind, lap = { t, s: L.split.slice(), k: kind, dirty: L.dirty, m: marks.slice(), d: L.tr, way: L.way }; lastLap = lap; rec.laps++; freeze = 4; const old = rec.own[kind], rcd = best(), was = mine(); lap.gap = old ? t - old.t : null;
+    split(2, t); const kind = G.me().kind, lap = { t, s: L.split.slice(), k: kind, dirty: L.dirty, m: marks.slice(), d: L.tr, way: L.way, rec: L.rec.list }; lastLap = lap; rec.laps++; freeze = 4; const old = rec.own[kind], rcd = best(), was = mine(); lap.gap = old ? t - old.t : null;
     if (!lap.dirty && valid(t)) { if (!old || t < old.t) rec.own[kind] = { t: +t.toFixed(3), s: lap.s.map(v => +v.toFixed(3)), d: L.tr.map(v => +v.toFixed(2)) }; const top = !rcd || t < rcd.t; lap.news = top ? 'Track record' : !was || t < was.t ? 'Your best lap' : !old || t < old.t ? `Best lap with the ${G.names(kind)}` : ''; if (lap.news) { G.toast(`${lap.news}: ${lapTime(t)}`, 4); G.beep(top ? 1480 : 1180, .5); } }
     else G.toast(`${lapTime(t)}, not counted: you left the track`, 3.5); G.store(); led(); G.lapped?.(lap);
   }
@@ -130,6 +131,7 @@ export function makeCircuit(G) {
       if (a < 0 && d >= 0) { if (i === 0) { if (L && L.i === 2) finish(L.t - late); start(late); L.kind = c.kind; } else if (L && L.i === i - 1) { split(i - 1, L.t - late); L.i = i; } } else if (i === 0 && a >= 0 && d < 0 && L) off(); });
     if (L) { L.s = L.i === 0 && q.s > C.len * .6 ? 0 : L.i === 2 && q.s < C.len * .3 ? C.len : q.s; const k = Math.floor(L.s / TRACE); if (k === L.tr.length) L.tr.push(L.t - (L.s - k * TRACE) / Math.max(3, s.speed)); else if (k > L.tr.length && k < L.tr.length + 4) while (L.tr.length <= k) L.tr.push(L.t); }
     if (L && L.t >= L.way.length / 3 * TRAIL && L.way.length < 6000) L.way.push(L.t, s.x, s.z);
+    if (L && !L.dirty) L.rec.add(L.t, s, G.inp);
     show = q.d < 45 && !G.hidden(); panel.hidden = !show; if (show && uiT <= 0) draw(); if (uiT <= 0) uiT = .05;
   }
   led();
