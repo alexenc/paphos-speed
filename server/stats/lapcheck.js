@@ -1,7 +1,8 @@
 // Is this lap possible? check() looks at what a game sent about a lap and says in plain words what does not fit. It never refuses a lap: the reasons are shown to the owner in /admin.
 // It uses the game's own files, so new cars and parts are known here by themselves: the line of the track, the numbers of every car and what each part does to them.
 // The limits are generous on purpose. They catch edited times, edited cars and slowed-down games, not a program that drives a possible lap.
-import { C, OUT, trace, locate } from '../src/track.js';
+import { C, OUT, HALF, trace, locate } from '../src/track.js';
+import { unpack, sample } from '../src/telemetry.js';
 import { SECTORS } from '../src/achna.js';
 import { SPECS } from '../src/physics.js';
 import { PARTS, SLIDES, stock, unpackAll, specOf } from '../src/tune.js';
@@ -17,6 +18,17 @@ export function read(b) {
   const way = []; let t = 0, x = 0, z = 0; for (let i = 0; i < b.w.length; i += 3) { t += b.w[i]; x += b.w[i + 1]; z += b.w[i + 2]; if (Math.abs(x) > 1e7 || Math.abs(z) > 1e7) return null; way.push([t / 1000, x / 100, z / 100]); }
   return { k: b.k, t: Array.isArray(b.t) ? b.t.slice(0, 40).map(v => int(v) ? v : -99) : [], ms: b.ms, s: b.s, way };
 }
+
+// the full trace that came with a lap, made safe: what to keep, whether it is whole, and what is odd about it. An older game sends only the path, and then the path is kept.
+// The path is what gets checked, so the trace has to show the same drive
+export function traceOf(r, lap) {
+  const c = r && typeof r === 'object' ? r.c : null, T = unpack(c), end = lap.ms / 1000; if (!T) return { whole: 0, data: { w: lap.way }, odd: r === undefined ? '' : 'The trace for the replay can not be read' };
+  const o = {}, far = lap.way.some(([t, x, z]) => { sample(T, t, o); return hyp(o.x - x, o.z - z) > 3; }), same = !far && T.t[0] < .5 && Math.abs(T.t[T.n - 1] - end) < .6;
+  if (!same) return { whole: 0, data: { w: lap.way }, odd: 'The trace for the replay shows another drive' };
+  return { whole: 1, data: { c, paint: /^#[0-9a-f]{6}$/i.test(r.paint) ? r.paint : '', hero: typeof r.hero === 'string' && /^[\w.]{1,260}$/.test(r.hero) ? r.hero : '' }, odd: '' };
+}
+// the track, for the map beside a replay
+export const LINE = { half: +HALF.toFixed(2), p: C.S.filter((_, i) => i % 3 === 0).map(p => [+p.x.toFixed(1), +p.z.toFixed(1)]), gates: C.gates.map(g => [+g.x.toFixed(1), +g.z.toFixed(1), +g.tx.toFixed(3), +g.tz.toFixed(3)]) };
 
 const torque = (T, r) => { let i = 1; while (i < T.length - 1 && r > T[i][0]) i++; const [a, p] = T[i - 1], [b, q] = T[i]; return p + (q - p) * Math.max(0, Math.min(1, (r - a) / (b - a))); };
 // the most a car can do: push in m/s2 at a speed, grip in bends and grip when braking
