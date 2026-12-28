@@ -132,7 +132,7 @@ function setQuality() {
 }
 // The panels that hide the whole game. On a phone nothing is drawn behind them, and the canvas keeps its size until they close: the keyboard changes the window several times,
 // and each new size makes all the pictures of the graphics card again, when memory is already short
-const COVER = ['netP', 'retosP', 'carsP', 'eventP'], covered = () => W.phone && COVER.some(id => !$(id).hidden); let sized = '';
+const COVER = ['netP', 'retosP', 'carsP', 'eventP', 'meP'], covered = () => W.phone && COVER.some(id => !$(id).hidden); let sized = '';
 function resize() { if (covered()) return; const w = innerWidth, h = innerHeight; if (W.phone && sized === w + 'x' + h) return; sized = w + 'x' + h; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!$('mapP').hidden) drawBig(); }
 addEventListener('resize', resize);
 

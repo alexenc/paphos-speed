@@ -16,8 +16,8 @@ ok('it drives off and changes gear',await g.evaluate(()=>{game.stop?.();game.key
 ok('the choice of the computer stays saved',await g.evaluate(()=>game.save.manual===true));
 await g.reload();loads=0;await g.waitForFunction('window.game&&!document.getElementById("start").disabled',null,{timeout:90000});
 await g.evaluate(()=>{const R=game.renderer,S=window.__s={draws:0,sizes:0},size=R.setSize;R.render=s=>{if(s===game.scene)S.draws++};R.setSize=function(...a){S.sizes++;return size.apply(this,a)};document.getElementById('start').click()});await g.waitForFunction('__s.draws>5',null,{timeout:60000});
-for(const [key,id] of [['KeyN','netP'],['KeyT','retosP'],['KeyG','carsP']]){
-  await g.evaluate(k=>game.press(k),key);ok(`${id} is open`,await shown(id));await g.waitForTimeout(500);const a=await see();
+for(const [key,id] of [['KeyN','netP'],['KeyT','retosP'],['KeyG','carsP'],['tMe','meP']]){
+  await g.evaluate(k=>k==='tMe'?document.getElementById(k).click():game.press(k),key);ok(`${id} is open`,await shown(id));await g.waitForTimeout(500);const a=await see();
   await g.setViewportSize({width:393,height:360});await g.waitForTimeout(300);await g.setViewportSize({width:393,height:660});await g.waitForTimeout(700);const z=await see();
   ok('  nothing drawn, same canvas',z.draws===a.draws&&z.sizes===a.sizes,JSON.stringify([a,z]));if(id==='netP')await g.screenshot({path:'out/phone_friends.jpg',type:'jpeg'});
   await g.evaluate(()=>game.press('Escape'));await g.waitForTimeout(700);const e=await see();ok('  closed: drawn again',!await shown(id)&&e.draws>z.draws)}
