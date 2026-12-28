@@ -126,7 +126,7 @@ export class Kit {
 
 // ---------- lettering atlas
 export function buildText(scene) {
-  if (!TX.length) return; const S = W.phone ? 1536 : 2048, R = W.phone ? 48 : 64, cv = document.createElement('canvas'); cv.width = S; cv.height = S * 2; const g = cv.getContext('2d', { willReadFrequently: true }); g.textBaseline = 'middle'; g.textAlign = 'center'; let x = 0, y = 0; const seen = new Map(), P = [], U = [], N = [], I = [];
+  if (!TX.length) return; const S = W.lite ? 1024 : W.phone ? 1536 : 2048, R = W.lite ? 32 : W.phone ? 48 : 64, cv = document.createElement('canvas'); cv.width = S; cv.height = S * 2; const g = cv.getContext('2d', { willReadFrequently: true }); g.textBaseline = 'middle'; g.textAlign = 'center'; let x = 0, y = 0; const seen = new Map(), P = [], U = [], N = [], I = [];
   for (const t of TX) {
     const key = [t.str, t.c, t.bg, t.f, t.w && (t.w / t.h).toFixed(2)].join('|'); let u = seen.get(key);
     if (!u) { const px = Math.round(R * (t.bg ? .62 : .9)), f = t.f.replace('1em', px + 'px'); g.font = f; const tw = g.measureText(t.str).width + R * t.pad; let w = Math.min(S, Math.ceil(t.w ? t.w / t.h * R : tw)); if (x + w > S) { x = 0; y += R + 2; } if (y + R > S * 2) { console.warn('atlas full', t.str); continue; }

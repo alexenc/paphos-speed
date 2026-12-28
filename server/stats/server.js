@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS players(no INTEGER PRIMARY KEY AUTOINCREMENT, v TEXT 
 CREATE TABLE IF NOT EXISTS events(v TEXT, visit TEXT, at INTEGER, kind TEXT, what TEXT); CREATE INDEX IF NOT EXISTS ev ON events(v, at);
 CREATE TABLE IF NOT EXISTS places(day TEXT, name TEXT, passed INTEGER DEFAULT 0, stopped INTEGER DEFAULT 0, entered INTEGER DEFAULT 0, PRIMARY KEY(day, name)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS quests(day TEXT, id TEXT, started INTEGER DEFAULT 0, finished INTEGER DEFAULT 0, PRIMARY KEY(day, id)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS stops(day TEXT, step TEXT, why TEXT, panel TEXT, light INTEGER, app TEXT, n INTEGER, PRIMARY KEY(day, step, why, panel, light, app)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS old(day TEXT PRIMARY KEY, visits INTEGER, players INTEGER, drove INTEGER, secs INTEGER) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, x TEXT) WITHOUT ROWID; CREATE TABLE IF NOT EXISTS logins(token TEXT PRIMARY KEY, until INTEGER) WITHOUT ROWID;`);
 const S = {}, sql = q => S[q] ||= db.prepare(q), all = (q, ...a) => sql(q).all(...a), one = (q, ...a) => sql(q).get(...a), run = (q, ...a) => sql(q).run(...a);
@@ -62,6 +63,7 @@ const source = r => { r = String(r || '').toLowerCase().replace(/[^a-z0-9.\- ]/g
 const daily = who => { const d = dayOf(Date.now()); let k = one("SELECT x FROM kv WHERE k='key'")?.x; if (!k?.startsWith(d)) { k = `${d}:${randomBytes(32).toString('hex')}`; run("INSERT INTO kv VALUES('key',?) ON CONFLICT(k) DO UPDATE SET x=excluded.x", k); } return 'd' + createHmac('sha256', k).update(who).digest('hex').slice(0, 24); };
 const live = new Map(), fresh = new Map(); let today = '', made = 0;                       // what each running visit has counted already; new visits per address and hour
 const ID = /^[0-9a-f]{24}$/, VID = /^[0-9a-f]{32}$/;
+const STEPS = { loading: 'While loading', title: 'On the start screen', 'changing cars': 'While changing cars', starting: 'In the first 8 seconds after Drive', play: 'While driving' };
 function hit(b, ip, ua) {
   if (!b || typeof b !== 'object' || !ID.test(b.s) || BOT.test(ua)) return; const now = Date.now(), day = dayOf(now), v = VID.test(b.v) ? b.v : null; let r = one('SELECT * FROM visits WHERE id=?', b.s);
   if (r && now - r.seen > 2 * HOUR) return; const who = v || r?.who || daily(net(ip) + ua), car = typeof b.c === 'string' && /^[a-z0-9]{1,12}$/.test(b.c) ? b.c : null, secs = Math.max(0, Math.min(+b.t || 0, r ? (now - r.start) / 1000 + 40 : 40)) | 0;
@@ -73,6 +75,8 @@ function hit(b, ip, ua) {
   let L = live.get(b.s); if (!L) live.set(b.s, L = { done: new Set(), q: 0 }); L.at = now; const list = x => Array.isArray(x) ? x.slice(0, 40) : [], note = (kind, what) => v && run('INSERT INTO events VALUES(?,?,?,?,?)', v, b.s, now, kind, what);
   // places and quests are added up for everybody without saying who it was; only players who said yes get a history
   for (const [k, col] of [['n', 'passed'], ['h', 'stopped'], ['i', 'entered']]) for (const x of list(b[k])) { if (!known.has(x) || L.done.has(k + x)) continue; L.done.add(k + x); run(`INSERT INTO places(day,name,${col}) VALUES(?,?,1) ON CONFLICT DO UPDATE SET ${col}=${col}+1`, day, x); if (k !== 'n') note(col, x); }
+  // a phone that closed the game last time says so once with its next visit: a total per day, step and browser, with nothing about who it was
+  const x = b.x; if (!L.fell && Array.isArray(x) && Object.hasOwn(STEPS, x[0]) && ['graphics', 'closed'].includes(x[1])) { L.fell = 1; run('INSERT INTO stops VALUES(?,?,?,?,?,?,1) ON CONFLICT DO UPDATE SET n=n+1', day, x[0], x[1], typeof x[2] === 'string' && /^[a-zA-Z]{1,12}$/.test(x[2]) ? x[2] : '', x[3] ? 1 : 0, device(ua, b.m)[1]); }
   for (const x of list(b.q)) { if (!Array.isArray(x) || !Object.hasOwn(QUESTS, x[0]) || !['s', 'f'].includes(x[1]) || ++L.q > 200) continue; const col = x[1] === 's' ? 'started' : 'finished'; run(`INSERT INTO quests(day,id,${col}) VALUES(?,?,1) ON CONFLICT DO UPDATE SET ${col}=${col}+1`, day, x[0]); note(col, QUESTS[x[0]][0]); }
 }
 
@@ -81,7 +85,7 @@ function tidy() {
   const now = Date.now(), end = dayOf(now - KEEP); fresh.clear(); for (const [k, L] of live) if (now - L.at > 2 * HOUR) live.delete(k);
   tx(() => {
     if (!one("SELECT x FROM kv WHERE k='key'")?.x.startsWith(dayOf(now))) run("DELETE FROM kv WHERE k='key'");                                  // yesterday's key: from now on nobody can tell who a day code was
-    run('INSERT OR IGNORE INTO old SELECT day,count(*),count(DISTINCT who),sum(drove),sum(secs) FROM visits WHERE day<? GROUP BY day', end); run('DELETE FROM visits WHERE day<?', end); run('DELETE FROM events WHERE at<?', now - KEEP);
+    run('INSERT OR IGNORE INTO old SELECT day,count(*),count(DISTINCT who),sum(drove),sum(secs) FROM visits WHERE day<? GROUP BY day', end); run('DELETE FROM visits WHERE day<?', end); run('DELETE FROM events WHERE at<?', now - KEEP); run('DELETE FROM stops WHERE day<?', end);
     run('DELETE FROM players WHERE v NOT IN (SELECT v FROM visits WHERE v IS NOT NULL)'); run('DELETE FROM logins WHERE until<?', now);
   });
   const f = path.join(DATA, 'backup.db'); try { if (!fs.existsSync(f) || now - fs.statSync(f).mtimeMs > DAY) { fs.rmSync(f + '.new', { force: true }); db.exec(`VACUUM INTO '${(f + '.new').replaceAll("'", "''")}'`); fs.renameSync(f + '.new', f); } } catch (e) { console.log('backup failed:', e.message); }
@@ -99,6 +103,7 @@ function summary(n) {
     where: all('SELECT cc, city, count(*) n FROM visits WHERE day>=? GROUP BY cc, city ORDER BY n DESC LIMIT 100', a).map(r => [[r.city, country(r.cc)].filter(Boolean).join(', ') || 'Unknown', r.n]), src: top('src').map(r => [r.k || 'Direct or a chat link', r.n]), dev: top('dev').map(r => [r.k, r.n]), cars: top('car', 'AND car IS NOT NULL').map(r => [r.k, r.n]),
     places: all('SELECT name, sum(passed) p, sum(stopped) s, sum(entered) e FROM places WHERE day>=? GROUP BY name ORDER BY p DESC', a).map(r => [r.name, r.p, r.s, r.e]),
     quests: Object.entries(QUESTS).map(([id, [t, w]]) => { const r = one('SELECT coalesce(sum(started),0) s, coalesce(sum(finished),0) f FROM quests WHERE id=? AND day>=?', id, a); return [t, w, r.s, r.f]; }),
+    phones: one("SELECT count(*) n FROM visits WHERE dev='phone' AND day>=?", a).n, stops: all('SELECT step, why, panel, light, app, sum(n) n FROM stops WHERE day>=? GROUP BY step, why, panel, light, app ORDER BY n DESC LIMIT 200', a).map(r => [STEPS[r.step] || r.step, r.why, r.panel, r.light, r.app, r.n]),
     players: all('SELECT p.no, p.note, max(v.seen) seen, count(*) n, sum(v.secs) secs FROM visits v JOIN players p ON p.v=v.v GROUP BY v.v HAVING max(v.day)>=? ORDER BY seen DESC LIMIT 300', a).map(r => { const q = one('SELECT cc, city, dev FROM visits WHERE v=(SELECT v FROM players WHERE no=?) ORDER BY seen DESC LIMIT 1', r.no); return { ...r, place: q.city || country(q.cc) || 'Unknown', dev: q.dev }; }),
     latest: all('SELECT v.start, v.seen, v.secs, v.drove, v.friends, v.car, v.cc, v.city, v.dev, v.app, v.src, p.no FROM visits v LEFT JOIN players p ON p.v=v.v WHERE v.day>=? ORDER BY v.start DESC LIMIT 100', a).map(r => ({ ...r, place: r.city || country(r.cc) || 'Unknown' })),
     ever: { visits: O.n + A.n, secs: O.s + A.s, since: O.d || A.d }

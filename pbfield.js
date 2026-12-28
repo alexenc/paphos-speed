@@ -3,6 +3,7 @@
 import * as THREE from './three.js';
 import { W, groundH, hashWall, hitWalls } from './world.js';
 import { merge, at } from './cars.js';
+import { compact } from './cells.js';
 
 export const FIELD = { name: 'Paphos Paintball', x: 2117, z: -100, hw: 28, hl: 47, net: 5, gate: .85 };
 export const inField = (x, z, m = 0) => Math.abs(x - FIELD.x) < FIELD.hw - m && Math.abs(z - FIELD.z) < FIELD.hl - m;
@@ -118,7 +119,7 @@ export function buildField(scene, splat) {
   { const V = [], C = [], strip = (a, b, w, c, up) => { const l = hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(l / 3), nx = -(b[1] - a[1]) / l * w / 2, nz = (b[0] - a[0]) / l * w / 2, k = new THREE.Color(c); for (let i = 0; i < n; i++) { const q = (t, s) => { const u = a[0] + (b[0] - a[0]) * t + nx * s, v = a[1] + (b[1] - a[1]) * t + nz * s; return [CX + u, g(u, v) + up, CZ + v]; }, p = [q(i / n, 1), q((i + 1) / n, 1), q((i + 1) / n, -1), q(i / n, -1)]; for (const j of [0, 1, 2, 0, 2, 3]) { V.push(...p[j]); C.push(k.r, k.g, k.b); } } };
     P4.forEach((a, i) => { const b = P4[(i + 1) % 4], k = [(HW - 1.2) / HW, (HL - 1.2) / HL]; strip([a[0] * k[0], a[1] * k[1]], [b[0] * k[0], b[1] * k[1]], .12, '#eef0ea', .1); }); strip([-HW + 1.2, 0], [-4, 0], .12, '#eef0ea', .1); strip([4, 0], [HW - 1.2, 0], .12, '#eef0ea', .1); strip([0, -HL - 12], [0, -HL + 1.2], 2.4, '#b39c74', .09);
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(V.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); const m = new THREE.Mesh(G, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -32 })); m.receiveShadow = true; m.renderOrder = 3; scene.add(m); }
-  for (const [L, r] of [[A, .42], [S, .86]]) { const m = new THREE.Mesh(merge(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, metalness: 0 })); m.castShadow = m.receiveShadow = true; scene.add(m); }
+  for (const [L, r] of [[A, .42], [S, .86]]) { const m = new THREE.Mesh(merge(L), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, metalness: 0 })); m.castShadow = m.receiveShadow = true; if (W.phone) compact(m); scene.add(m); }
   // floodlights at night
   for (const [u, v] of poles) if (Math.abs(u) > HW - 1 && Math.abs(v) < HL - 1) for (const k of [4, 13]) (W.lamps2 ||= []).push([CX + u - Math.sign(u) * k, CZ + v, 0]);
   for (let i = 0; i < 26; i++) (W.lamps2 ||= []).push([CX - 14 + i % 3 * 14, CZ - 42 + Math.floor(i / 3) * 10.5, 0]);

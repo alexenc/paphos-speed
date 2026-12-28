@@ -13,6 +13,7 @@ export function visits(game, playing, spots) {
   const count = () => { const n = performance.now(); if (last) secs += Math.min(35, (n - last) / 1000); last = document.hidden ? 0 : n; };
   const send = () => {
     count(); choice = read() || choice; const cut = L => L.splice(0, 40), b = { s: id, t: Math.round(secs), p: playing() ? 1 : 0, r: from, m: navigator.maxTouchPoints > 1 ? 1 : 0 };
+    if (game.fell) { b.x = game.fell; game.fell = null; }                                                            // a phone closed the game last time: at which step
     if (choice?.id) b.v = choice.id; if (playing()) { b.c = game.me?.kind || game.save.car; b.f = game.multi?.friends ? 1 : 0; }
     for (const [i, k] of ['n', 'h', 'i'].entries()) if (fresh[i].length) b[k] = cut(fresh[i]); if (fresh.q.length) b.q = cut(fresh.q);
     hits++; try { navigator.sendBeacon('./stats/hit', JSON.stringify(b)); } catch { }
