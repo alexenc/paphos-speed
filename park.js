@@ -8,6 +8,8 @@ export const PARK = { name: 'Calisthenics park', x: -1645, z: 1228, r: 8.6 };
 const U = [.743, -.669], V = [-.669, -.743];                              // to the right and straight ahead in the photo, which looks towards Peyia
 const world = (a, b) => [PARK.x + U[0] * a + V[0] * b, PARK.z + U[1] * a + V[1] * b];
 const POSTS = [[-2.8, -1.6, 2.8], [-1.83, -3.2, 2.85], [-.2, 0, 3.42], [.74, -1.6, 3.46], [2.45, 1.6, 3.43], [3.4, 0, 3.43]];
+// the free side of the low ladder, where somebody can hang: both ends of the bar, and its height (set once the park stands)
+export const RAIL = { ends: [world(POSTS[1][0], POSTS[1][1]), world(POSTS[3][0], POSTS[3][1])], y: 0 };
 export const parkClear = [PARK.x, PARK.z, 13.2];
 
 export function buildPark(scene) {
@@ -21,6 +23,7 @@ export function buildPark(scene) {
   add(path, mat(4, `vec2 d=vW.xz-vec2(${PARK.x.toFixed(1)},${PARK.z.toFixed(1)}); float a=atan(d.x,d.y)*3.183,e=abs(fract(a)-.5); diffuseColor.rgb*=(.84+.24*vn(vW.xz*.8))*(.86+.28*texture2D(tWall,vW.xz*.7).r)*(1.-.4*smoothstep(.488,.496,e)*smoothstep(50.,12.,length(cameraPosition-vW)));`), 3);
 
   const L = [], F = new THREE.Matrix4().makeRotationY(Math.atan2(-U[1], U[0])), y0 = Math.min(...POSTS.map(([a, b]) => groundH(...world(a, b)))) + .1, put = (g, c, m) => L.push([g, c, m]), tube = (r, l, n = 10) => new THREE.CylinderGeometry(r, r, l, n), blue = '#0a45b5', white = '#eef0f0';
+  RAIL.y = y0 + 2.4;
   const loc = (a, b, y) => new THREE.Vector3(a, y, -b), bar = (p, q, r, c = white) => { const d = q.clone().sub(p), m = new THREE.Matrix4().compose(p.clone().add(q).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()), new THREE.Vector3(1, 1, 1)); put(tube(r, d.length()), c, m); };
   for (const [a, b, h] of POSTS) { put(tube(.057, h + .4, 18), blue, at(a, h / 2 - .2, -b)); put(tube(.059, .02, 18), '#0b2c6b', at(a, h, -b)); const [x, z] = world(a, b); hashWall([x - .06, z], [x + .06, z]); }
   const clamp = (i, y) => put(tube(.082, .075, 18), white, at(POSTS[i][0], y, -POSTS[i][1])), P = (i, y) => loc(POSTS[i][0], POSTS[i][1], y);

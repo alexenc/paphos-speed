@@ -58,6 +58,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 | buildings, roads, fences | `onroad.js`, `onpavement.js` (through `gfx.js`), `routes.js` for the races that pass there |
 | traffic and people | `flow.js` |
 | sounds | `sfx.js`, `sndothers.js`, `limit.js` |
+| the guests who greet you | `cameos.js` |
 | panels and start screen | `challenges.js`, `titles.js`, `phone.js` |
 | loading screen, pause menu | `menu.js`, `hero.js` |
 | how menus open, close and highlight | `motion.js` |
@@ -84,6 +85,7 @@ Units are metres. x points east, z points south, y up. The front of a car points
 | `tune.js`, `dress.js`, `tuneshop.js`, `pits.js` | tuning parts, their looks, the workshop, the garages on the map |
 | `net.js`, `multi.js` | playing together |
 | `folk.js`, `avatar.js`, `heroshop.js`, `emote.js`, `life.js` | people, the player's looks, emotes, traffic and street life |
+| `cameos.js` | the guests who greet you: Marc Lou at the calisthenics park, Rico at the harbour café; their looks and words are at its top |
 | `quests.js`, `race.js`, `duel.js`, `radar.js`, `circuit.js`, `paintball.js`, `challenges.js` | things to do, and their panel |
 | `engine.js`, `sfx.js`, `sound.js` | sounds: the engines and everything else, made by code, and the mixer that plays them. Where `audio/takes.bin` has a recording, the mixer takes that instead |
 | `loading.js`, `pause.js` | the street map that lights up while the game loads, and the pause menu |

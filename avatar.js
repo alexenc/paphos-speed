@@ -15,14 +15,14 @@ export const HAIRS = [
   { n: 'Long', st: .2, long: true }, { n: 'Long curls', st: .95, long: true }, { n: 'Bob', st: .45, long: true }, { n: 'Bun', st: .6, long: true }, { n: 'Ponytail', st: .75, long: true }, { n: 'Bald on top', st: .1, bald: true }, { n: 'Shaved head', st: .1, bald: true, none: true },
 ];
 // stub: hair painted on the skin. full: how far round the beard goes. lip: a moustache. long: a beard down to the chest
-export const BEARDS = [{ n: 'None', stub: .03 }, { n: 'Stubble', stub: .3 }, { n: 'Moustache', stub: .08, lip: 1 }, { n: 'Goatee', stub: .14, lip: 1, full: 1.35 }, { n: 'Short beard', stub: .72 }, { n: 'Full beard', stub: .85, lip: 1, full: 4.1 }, { n: 'Long beard', stub: .85, lip: 1, full: 4.1, long: 1 }];
+export const BEARDS = [{ n: 'None', stub: .03 }, { n: 'Stubble', stub: .3 }, { n: 'Moustache', stub: .08, lip: 1 }, { n: 'Goatee', stub: .14, lip: 1, full: 1.35 }, { n: 'Short beard', stub: .72 }, { n: 'Full beard', stub: .85, lip: 1, full: 4.1 }, { n: 'Long beard', stub: .85, lip: 1, full: 4.1, long: 1 }, { n: 'Moustache and stubble', stub: .4, lip: 1 }];
 export const TOPS = [
   { n: 'Hoodie', k: 'hoodie', sl: 2 }, { n: 'T-shirt', k: 'tee', sl: 1 }, { n: 'T-shirt with a print', k: 'tee', sl: 1, print: .2, two: 'Print' }, { n: 'T-shirt with a band', k: 'tee', sl: 1, print: .9, two: 'Band' }, { n: 'Striped T-shirt', k: 'tee', sl: 1, stripes: 1, two: 'Stripes' }, { n: 'Polo shirt', k: 'polo', sl: 1 },
   { n: 'Short-sleeved shirt', k: 'shirt', sl: 1 }, { n: 'Long-sleeved shirt', k: 'shirt', sl: 2 }, { n: 'Jacket', k: 'jacket', sl: 2, two: 'T-shirt' }, { n: 'Tank top', k: 'tank', sl: 0 }, { n: 'Racing overalls', k: 'suit', sl: 2, two: 'Bands', whole: 1 }, { n: 'Dress', k: 'dress', sl: 0, whole: 1 }, { n: 'No shirt', k: 'bare', sl: 0, man: 1 },
 ];
 export const LOWS = [{ n: 'Jeans with turn-ups', k: 'cuffs' }, { n: 'Trousers', k: 'plain' }, { n: 'Joggers', k: 'joggers' }, { n: 'Shorts', k: 'shorts' }, { n: 'Skirt', k: 'skirt' }];
 const SHOES = [{ n: 'Trainers', k: 'trainers' }, { n: 'Boots', k: 'boots' }, { n: 'Sandals', k: 'sandals' }], HATS = [{ n: 'None', k: '' }, { n: 'Cap', k: 'cap' }, { n: 'Cap, back to front', k: 'back' }, { n: 'Beanie', k: 'beanie' }, { n: 'Straw hat', k: 'sun' }, { n: 'Racing helmet', k: 'helmet', two: 'Stripe' }];
-const LIPS = [{ n: 'Natural' }, { n: 'Rose', c: '#b8505c' }, { n: 'Red', c: '#a3121f' }, { n: 'Plum', c: '#5e1f3a' }], BUILDS = [{ n: 'Slim', fat: .92, arm: .9 }, { n: 'Average', fat: 1.03, arm: 1 }, { n: 'Strong', fat: 1, arm: 1.2 }, { n: 'Big', fat: 1.24, arm: 1.12 }];
+const LIPS = [{ n: 'Natural' }, { n: 'Rose', c: '#b8505c' }, { n: 'Red', c: '#a3121f' }, { n: 'Plum', c: '#5e1f3a' }]; export const BUILDS = [{ n: 'Slim', fat: .92, arm: .9 }, { n: 'Average', fat: 1.03, arm: 1 }, { n: 'Strong', fat: 1, arm: 1.2 }, { n: 'Big', fat: 1.24, arm: 1.12 }, { n: 'Very strong', fat: .97, arm: 1.38 }];
 const names = L => L.map(q => q.n || q);
 export const FACE = [['Nose length', 'Short', 'Long'], ['Nose width', 'Narrow', 'Wide'], ['Lips', 'Thin', 'Full'], ['Mouth', 'Serious', 'Smiling'], ['Cheeks', 'Flat', 'High'], ['Chin', 'Soft', 'Strong'], ['Eyes', 'Narrow', 'Open'], ['Jaw', 'Narrow', 'Wide']];
 

@@ -35,7 +35,7 @@ import { L as PLANTS, loadLeaves } from './trees.js';
 import { speedAmount, speedfx } from './speedfx.js';
 import { feelCar, feelCam, shutter } from './feel.js';
 import { FILTERS, setFilter } from './filters.js';
-import { makeQuests } from './pablo.js';
+import { makeQuests } from './cameos.js';
 import { makeMulti } from './multi.js';
 import { makeMenu } from './menu.js';
 import { showCredit } from './credit.js';
