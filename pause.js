@@ -28,7 +28,7 @@ export function makePause({ press, touch, auto }) {
     s.after(g); glide(g); return () => B.forEach((b, i) => b.setAttribute('aria-pressed', s.selectedIndex === i));
   }), mark = () => marks.forEach(f => f());
   // the controls, for what is in the player's hands
-  const tabs = $('optK'), list = $('optH'), kinds = touch ? ['touch', 'keys', 'pad'] : ['keys', 'pad'];
+  const tabs = $('optK'), list = $('optH'), kinds = auto ? ['touch', 'pad'] : touch ? ['touch', 'keys', 'pad'] : ['keys', 'pad'];
   const help = k => {
     for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.kind === k);
     list.replaceChildren(...HELP[k][1].map(([name, rows]) => { const d = el('div'), u = el('ul'); d.append(el('h4', name), u); for (const [keys, does] of rows) { if (auto && /^(Gear|Manual)/.test(does)) continue; const li = el('li'), s = el('span'); s.append(...keys.split('|').map(t => el('kbd', t))); li.append(s, el('span', does)); u.append(li); } return d; }));
