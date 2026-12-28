@@ -57,6 +57,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 | buildings, roads, fences | `onroad.js`, `onpavement.js` (through `gfx.js`), `routes.js` for the races that pass there |
 | traffic and people | `flow.js` |
 | sounds | `sfx.js`, `sndothers.js`, `limit.js` |
+| the circuit, cars' numbers, tuning parts | `node test/race.mjs` in `server/`: no honest lap may get a flag |
 | panels and start screen | `challenges.js`, `titles.js`, `phone.js` |
 | loading screen, pause menu | `menu.js`, `hero.js` |
 | how menus open, close and highlight | `motion.js` |
@@ -85,6 +86,7 @@ Units are metres. x points east, z points south, y up. The front of a car points
 | `engine.js`, `sfx.js`, `sound.js` | sounds: the engines and everything else, made by code, and the mixer that plays them. Where `audio/takes.bin` has a recording, the mixer takes that instead |
 | `loading.js`, `pause.js` | the street map that lights up while the game loads, and the pause menu |
 | `motion.js` | the motion of the menus, with the part "motion" at the end of `style.css` |
+| `event.js`, `track.js` | the event for the fastest lap: its board and sending laps; the line of the circuit, shared with the server |
 | `news.js` | what is new on the start screen |
 | `art/` | scripts that painted textures and skies, run by hand |
 | `server/` | relay, compiled version, server scripts; see `server/README.md` |
@@ -124,6 +126,10 @@ Units are metres. x points east, z points south, y up. The front of a car points
 - Something that happens often is played with `sfx()` in `sound.js`: it takes another take each time and moves its pitch a little. Notes that mean something (`beep`, `gate`, `win`) stay in tune.
 - Most people listen on a laptop or a phone, which play almost nothing below 200 Hz. A new sound needs its weight above that; `node tests/sfx.js` checks crashes and engines this way.
 - `audio/takes.bin` holds recordings and is not in the repository, because most of them may not be passed on as files. `art/takes.py` makes it. Without it the browser reports one missing file and the game plays the sounds of `sfx.js`, so every sound needs a version there or in `sound.js`.
+
+**The event for the fastest lap**
+- `server/stats/lapcheck.js` uses `track.js`, `achna.js`, `physics.js` and `tune.js` on the server, with empty stand-ins for `world.js` and `garage.js`. Don't let these four import anything else that needs a browser.
+- Nothing the game sends is trusted, and the repository is public: a check must not depend on something hidden in the page.
 
 **The compiled version**
 - `server/build.mjs` makes small edits to some files (the list `EDITS`) and stops if one no longer fits. If you change such a line, update the edit.

@@ -3,7 +3,7 @@
 import { arrive } from './motion.js';
 const $ = i => document.getElementById(i), el = (t, x, c) => { const e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; return e; };
 const KINDS = [['all', 'All'], ['race', 'Races'], ['time', 'Time trials'], ['job', 'Deliveries'], ['trap', 'Speed traps'], ['paint', 'Paintball']];
-const KIND = { coffee: 'job', energy: 'job', bakery: 'job', konia: 'race', pelican: 'race', beerus: 'race', achna: 'race', a6: 'trap', stadium: 'trap', paintball: 'paint' };   // the rest are time trials
+const KIND = { coffee: 'job', energy: 'job', bakery: 'job', konia: 'race', pelican: 'race', beerus: 'race', achna: 'race', a6: 'trap', stadium: 'trap', paintball: 'paint', event: 'race' };   // the rest are time trials
 const kindOf = id => KIND[id] || 'time', nameOf = k => ({ race: 'Race', time: 'Time trial', job: 'Delivery', trap: 'Speed trap', paint: 'Paintball' })[k];
 let shown = 'all';
 

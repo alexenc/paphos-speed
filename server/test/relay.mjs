@@ -1,8 +1,8 @@
 // the relay alone: joining, merging, leaving, coming back, and what it must refuse. node test/relay.mjs
-import { spawn } from 'node:child_process'; import WebSocket from 'ws'; import http from 'node:http';
+import { spawn } from 'node:child_process'; import WebSocket from 'ws'; import http from 'node:http'; import { randomBytes } from 'node:crypto';
 const PORT = 8199, H = `localhost:${PORT}`, srv = spawn(process.execPath, ['dist/relay.cjs'], { env: { ...process.env, PORT, WEB: 'dist/web', GRACE: 1500 }, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(r => srv.stdout.once('data', r));
 const wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) bad++; };
-const open = (q, origin = `http://${H}`) => new Promise(r => { const w = new WebSocket(`ws://${H}/ws?${new URLSearchParams(q)}`, { origin }); w.log = []; w.on('message', m => { m = JSON.parse(m); w.log.push(m); if (m.id) { w.hi = m; r(w); } }); w.on('close', c => { w.code = c; r(w); }); w.on('error', () => r(w)); });
+const open = (q, origin = `http://${H}`) => new Promise(r => { const w = new WebSocket(`ws://${H}/ws?${new URLSearchParams(q)}`, { origin, headers: { cookie: `paphos_browser=${randomBytes(12).toString('hex')}` } }); w.log = []; w.on('message', m => { m = JSON.parse(m); w.log.push(m); if (m.id) { w.hi = m; r(w); } }); w.on('close', c => { w.code = c; r(w); }); w.on('error', () => r(w)); });
 const get = (p, h = {}) => new Promise(r => http.get(`http://${H}${p}`, { headers: h }, x => { let n = 0; x.on('data', d => n += d.length); x.on('end', () => r({ s: x.statusCode, h: x.headers, n })); }));
 const a = await open({ room: 'paphos-abcd' }), b = await open({ room: 'paphos-abcd' }), z = await open({ room: 'paphos-wxyz' });
 a.send('{"j":1,"n":"Anna","H":5}'); await wait(60); ok('a change reaches the other player', b.log.at(-1).d?.n === 'Anna'); ok('and not another game', z.log.length === 1);

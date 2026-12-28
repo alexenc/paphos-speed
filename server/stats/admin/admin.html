@@ -4,6 +4,10 @@
 <main id="app" hidden>
 <nav id="range" aria-label="Period"><button data-d="1">Today</button><button data-d="7">7 days</button><button data-d="30">30 days</button><button data-d="365">12 months</button></nav>
 <p id="fail" role="alert"></p>
+<section id="race"><h2>Fastest lap event</h2><p id="raceS"></p>
+<form id="raceF" hidden><label>Name<input id="raceT" maxlength="40" value="Fastest lap in Paphos"></label><label>Starts<input id="raceA" type="datetime-local" required></label><label>Days<input id="raceD" type="number" min="1" max="31" value="5" required></label><button id="raceOk">Create the event</button><button id="raceNo" type="button" class="more">Cancel</button></form>
+<div class="acts"><button id="raceNew">New event</button><button id="raceEdit" class="more">Change dates or name</button><button id="raceEnd" class="more">End it now</button><select id="racePick" aria-label="Show another event"></select></div>
+<p id="raceE" role="alert"></p><p class="small" id="raceH">Every lap counts at once. A flag means that the server found something odd. Revoke takes a lap off the board, and the player's next best lap takes its place.</p><div id="raceL"></div><div id="raceG"></div></section>
 <section id="tiles" aria-label="Key numbers"></section>
 <section><h2 id="ch">Visits per day</h2><div id="legend"><span><i class="a"></i>Started driving</span><span><i class="b"></i>Left before driving</span></div><div id="chart"></div><details><summary>Show as a table</summary><div id="days"></div></details></section>
 <section><h2>Businesses in the game</h2><p class="small">How many visits passed within 40 metres, stopped nearby for 5 seconds or more, or went inside. A stop counts for every business within 25 metres.</p><input id="find" type="search" placeholder="Find a business" aria-label="Find a business"><div id="places"></div></section>
