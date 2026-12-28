@@ -1,5 +1,0 @@
-(async()=>{const{b,g}=await require('./lib')({viewport:{width:320,height:180}});
-console.log(JSON.stringify(await g.evaluate(async()=>{const w=await import('./world.js');const W=game.W,o={};
-const chk=(n,L)=>{let bad=0,dist=0,ex=[],wall=0;for(const q of L){const r=w.nearRoad(q[0],q[1],7),D=W.inDist(q[0],q[1]),m=D&&r&&r.e.c<=5?.85:0;if(r&&r.k<m-.02){bad++;if(D)dist++;if(ex.length<6&&D)ex.push([Math.round(q[0]),Math.round(q[1]),+r.k.toFixed(1),r.e.c])}if(w.hitWalls(q[0],q[1],.15))wall++}o[n]={n:L.length,bad,dist,wall,ex}};
-const seen=new Set;W.near.forEach((n,i)=>{if(seen.has(n.items))return;seen.add(n.items);chk(i+':'+(n.m.geometry.attributes.position?.count)+' R'+n.R,n.items)});return o}),null,0).replace(/\},"/g,'},\n"'));
-console.log(JSON.stringify(await g.evaluate(()=>{const h={},W=game.W;for(const e of W.edges){const k=e.c+(e.ow?'o':'');h[k]=h[k]||{n:0,w:{},len:0};h[k].n++;h[k].len+=Math.round(e.len);h[k].w[Math.round(e.w)]=(h[k].w[Math.round(e.w)]||0)+1}return h})));await b.close()})()

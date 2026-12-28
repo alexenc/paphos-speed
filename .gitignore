@@ -1,5 +1,0 @@
-node_modules/
-/out/
-*.log
-# recorded sounds: they may be part of the game but not of a public repository, see CREDITS.md
-/audio/takes.bin

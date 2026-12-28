@@ -1,8 +1,0 @@
-// a driver for the circuit, run through the bench: node tests/laps.js [laps] [car] [share of the grip, .8]. Prints laps, sectors, the longest time off the track and what the board says
-const http=require('http'),[n=2,car='sti',k=.8]=process.argv.slice(2);
-const js=`const G=game,Q=G.circuit,C=Q.C;G.setRide('${car}');delete G.save.circuit.own['${car}'];G.toTrack();let i=Q.locate(G.me.s.x,G.me.s.z).i,t=0,out=[],seen=0,off=0,hit=0,top=0,ys=0,py;const N=C.S.length;
-while(out.length<${n}&&t<400){const s=G.me.s,q=Q.locate(s.x,s.z,i);i=q.i;const v=s.speed;let lim=70;for(let j=0;j<70;j++){const p=C.at((i+j+N)%N),b=Math.sqrt(9*${k}/Math.max(1e-3,Math.abs(p.k)));lim=Math.min(lim,Math.sqrt(b*b+2*5.5*Math.max(0,j*C.step-3)))}
-const p=C.at((i+Math.round((4+v*.4)/C.step))%N),e=Math.atan2(-(p.x-s.x),-(p.z-s.z))-s.th,a=Math.atan2(Math.sin(e),Math.cos(e));G.inp.steer=Math.max(-1,Math.min(1,a*3));G.keys.KeyW=v<lim;G.keys.KeyS=v>lim+1;G.keys.KeyA=a>.03;G.keys.KeyD=a<-.03;G.tick(1/60);t+=1/60;top=Math.max(top,v*3.6);if(q.d>6)off++;hit=Math.max(hit,s.hit);if(py!==undefined)ys=Math.max(ys,Math.abs(s.y-py));py=s.y;
-if(Q.last&&Q.last!==seen){seen=Q.last;out.push([+seen.t.toFixed(3),seen.s.map(v=>+v.toFixed(3)).join(' '),seen.m.join(' '),seen.dirty?'dirty':'clean',seen.news||''])}}
-G.keys.KeyW=G.keys.KeyS=G.keys.KeyA=G.keys.KeyD=false;return{len:Math.round(C.len),turns:C.S.filter((p,i)=>Math.abs(p.k)>1/75&&Math.abs(C.at((i-1+N)%N).k)<=1/75).length,places:C.places,laps:out,off,hit,top:Math.round(top),seconds:Math.round(t),board:Q.entries().map(e=>[e.n,e.k,e.t])}`;
-const r=http.request({port:8200,path:'/eval',method:'POST'},s=>{let b='';s.on('data',d=>b+=d);s.on('end',()=>console.log(b))});r.end(js);

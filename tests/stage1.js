@@ -1,1 +1,0 @@
-(async()=>{const{b,g}=await require('./lib')();await g.evaluate(()=>document.getElementById('start').click());for(let k=0;k<3;k++){await g.evaluate(k=>{if(k)game.press('KeyC');game.keys.KeyW=true;for(let i=0;i<60;i++)game.tick(1/60);game.keys.KeyW=false;for(let i=0;i<6;i++)game.render(.05);game.hud(1)},k);await g.shot('g'+k)}await b.close()})()

@@ -1,9 +1,0 @@
-// lists every small round loop of roads: direction of travel (cw as seen from above = right for driving on the left), one-way or not
-(async()=>{const{b,g}=await require('./lib')({viewport:{width:320,height:180}});
-console.log((await g.evaluate(()=>{const W=game.W,N=W.nodes,E=W.edges.filter(e=>e.c<=7),adj={};for(const e of E)for(const[f,t,d]of[[e.a,e.b,1],[e.b,e.a,-1]])(adj[f]||=[]).push({e,to:t,d});
-const pts=l=>l.d>0?l.e.p:[...l.e.p].reverse(),hd=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);const seen=new Set(),out=[];
-for(const f in adj)for(const l0 of adj[f]){const k0=l0.e.i+':'+l0.d;if(seen.has(k0))continue;let l=l0,L=[],P=[],ok=0;for(let n=0;n<24;n++){L.push(l);const p=pts(l);P.push(...p.slice(0,-1));const q=p[p.length-1],h=hd(p[p.length-2],q);let best=null,bt=9;for(const m of adj[l.to]){if(m.e===l.e&&adj[l.to].length>1)continue;const r=pts(m);let t=hd(r[0],r[1])-h;t=Math.atan2(Math.sin(t),Math.cos(t));t=-t;if(t<bt){bt=t;best=m}}if(!best)break;l=best;if(l.e===l0.e&&l.d===l0.d){ok=1;break}}
-if(!ok)continue;for(const m of L)seen.add(m.e.i+':'+m.d);let A=0,p=0;for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length];A+=a[0]*c[1]-c[0]*a[1];p+=Math.hypot(c[0]-a[0],c[1]-a[1])}A/=2;const q=4*Math.PI*Math.abs(A)/p/p;if(p>420||A<=0||!L.every(m=>m.e.c<=5)||!(q>=.96&&P.length>=10||q>.85&&p<60&&P.length>=10))continue;
-const cx=P.reduce((s,a)=>s+a[0],0)/P.length,cz=P.reduce((s,a)=>s+a[1],0)/P.length;
-out.push([Math.round(cx),Math.round(cz),'per '+Math.round(p),'round '+q.toFixed(2),'pts '+P.length,'edges '+L.length,'c '+[...new Set(L.map(m=>m.e.c))],'dir '+L.map(m=>!m.e.ow?'2':(m.e.ow===1)===(m.d>0)?'C':'X').join(''),L.map(m=>m.e.i+':'+m.d+':'+m.e.ow).join(' '),'ring '+L.map(m=>m.e.ring?1:0).join(''),[...new Set(L.map(m=>W.names[m.e.n]||''))].join('/')].join(' | '))}
-return out.sort((a,b)=>0).join('\n')})));await b.close()})()

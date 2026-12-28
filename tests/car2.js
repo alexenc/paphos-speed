@@ -1,4 +1,0 @@
-// close views of the player's car in the game: rear, front, side
-const fs=require('fs');(async()=>{const{b,g}=await require('./lib')({viewport:{width:1040,height:620}});await g.evaluate(()=>{document.getElementById('start').click();game.renderer.setPixelRatio(1)});
-for(const [n,a,r,h] of [['c3',0,3.6,1.15],['c4',.62,3.9,1.35],['c5',-.9,3.6,1.0]]){const d=await g.evaluate(([a,r,h])=>{const G=game;G.jump(-640,1100);for(let i=0;i<30;i++)G.tick(1/60);const o=G.renderer.render.bind(G.renderer),s=G.me.s;let f=0;G.renderer.render=(sc,cam)=>{if(cam===G.cam&&!f){f=1;const t=s.th+a;cam.position.set(s.x+Math.sin(t)*r,G.W.gh(s.x,s.z)+h,s.z+Math.cos(t)*r);cam.lookAt(s.x,G.W.gh(s.x,s.z)+.7,s.z);cam.fov=45;cam.updateProjectionMatrix();cam.updateMatrixWorld()}o(sc,cam)};G.render(.02);const u=G.renderer.domElement.toDataURL('image/jpeg',.9);G.renderer.render=o;return u},[a,r,h]);fs.writeFileSync('out/'+n+'.jpg',Buffer.from(d.split(',')[1],'base64'))}
-await b.close()})()

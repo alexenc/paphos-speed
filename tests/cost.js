@@ -1,3 +1,0 @@
-(async()=>{const t=Date.now();const{b,g}=await require('./lib')({viewport:{width:640,height:360}});const ready=Date.now()-t;
-console.log('ready',ready,JSON.stringify(await g.evaluate(()=>{const W=game.W;let by=0,fine=0,tri=0;const f=m=>{let n=0;for(const k in m.geometry.attributes)n+=m.geometry.attributes[k].array.byteLength;return n+m.geometry.index.array.byteLength};for(const t of W.tiles.values()){by+=f(t.mesh)}for(const t of W.fine){fine+=f(t.f)+f(t.c);tri+=t.f.geometry.index.count/3}
-const r=game.renderer.domElement;return{baseMB:by/1e6|0,fineMB:fine/1e6|0,fineTiles:W.fine.length,fineTris:tri|0,lidas:W.lidas,heap:performance.memory&&(performance.memory.usedJSHeapSize/1e6|0),marks:game.marks||null}})));await b.close()})()

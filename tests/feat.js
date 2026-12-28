@@ -1,9 +1,0 @@
-(async()=>{const{b,g}=await require('./lib')();await g.evaluate(()=>document.getElementById('start').click());
-const tk=n=>g.evaluate(n=>{for(let i=0;i<n;i++)game.tick(1/60);game.hud(1)},n);
-await tk(30);await g.evaluate(()=>{game.press('KeyF');});await tk(20);await g.shot('f_foot');
-const j=await g.evaluate(()=>{const f=game.foot,s=game.shop;f.x=s.x+s.nx*7+4;f.z=s.z+s.nz*7;game.look.yaw=Math.atan2(s.nx,s.nz)+.35;f.th=game.look.yaw;for(let i=0;i<30;i++)game.tick(1/60);game.render(.1);for(let i=0;i<50;i++)game.render(.016);game.hud(1);return[f.x,f.z]});await g.shot('f_shop');
-console.log(JSON.stringify(await g.evaluate(()=>{const f=game.foot,s=game.shop;f.x=s.x;f.z=s.z;const a=game.useAction();a[1]();for(let i=0;i<10;i++)game.tick(1/60);game.hud(1);return[a[0],game.inside]})));await g.shot('f_inside');
-console.log(JSON.stringify(await g.evaluate(()=>{const f=game.foot;f.z=.6;const a=game.useAction();a[1]();const j={...game.job};f.z=3.5;const e=game.useAction();e[1]();for(let i=0;i<5;i++)game.tick(1/60);f.x=game.job.x+1;f.z=game.job.z+1;const d=game.useAction();d[1]();return[a[0],e[0],d[0],j.name,j.left,j.pay,game.job,game.save.earned]})));
-await g.evaluate(()=>game.press('KeyM'));await g.waitForTimeout(300);await g.fill('#q','tafon');await g.screenshot({path:'out/f_map.jpg',type:'jpeg'});const hits=await g.$$eval('#hits button',e=>e.map(x=>x.textContent));console.log(hits.join(' | '));await g.click('#hits button');await g.waitForTimeout(300);await g.screenshot({path:'out/f_map2.jpg',type:'jpeg'});await g.click('#pickGo');
-await g.evaluate(()=>{game.press('KeyT')});await g.waitForTimeout(100);await g.screenshot({path:'out/f_retos.jpg',type:'jpeg'});await g.evaluate(()=>{game.press('Escape');game.press('Escape')});await g.waitForTimeout(100);await g.screenshot({path:'out/f_menu.jpg',type:'jpeg'});
-await b.close()})()

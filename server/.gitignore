@@ -1,8 +1,0 @@
-node_modules/
-dist/
-.env
-*.log
-*.png
-src/
-data/
-geo/

@@ -1,5 +1,0 @@
-(async()=>{const{b,g}=await require('./lib')({viewport:{width:900,height:560}});console.log(await g.evaluate(async()=>{const o=[],G=game,T=n=>{for(let i=0;i<n;i++)G.tick(1/60);G.hud(1)};document.getElementById('start').click();T(10);const q=await import('./quests.js');
-G.press('KeyF');G.foot.x=G.shop.x;G.foot.z=G.shop.z;T(2);o.push(G.useAction()?.[0]);G.press('KeyE');T(3);G.foot.z=0;T(2);o.push(G.useAction()?.[0]);G.press('KeyE');T(2);o.push(!!G.job);G.foot.z=3.8;T(2);o.push(G.useAction()?.[0]);G.press('KeyE');T(2);o.push(G.inside);
-// supermarket without a quest, take a can, leave, bakery room after it
-const d=G.W.lidasDoor;G.foot.x=d[0];G.foot.z=d[1];T(2);G.press('KeyE');T(2);G.foot.x=131.3;G.foot.z=-4;T(2);o.push(G.useAction()?.[0]);G.press('KeyE');T(2);o.push(G.quest.on?.d.id,G.useAction()?.[0]);G.foot.z=4.9;T(2);G.press('KeyE');T(2);G.quest.end();
-G.foot.x=-109.9;G.foot.z=-481.6;T(2);o.push(G.useAction()?.[0]);G.press('KeyE');T(2);G.foot.z=4;T(2);o.push(G.useAction()?.[0]);G.press('KeyE');T(2);o.push(G.inside);return o.join(' | ')}));await b.close()})()
