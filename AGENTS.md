@@ -64,6 +64,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 | recorded laps and their replay | `node test/race.mjs` and `node test/replay.mjs` in `server/` |
 | panels and start screen | `challenges.js`, `titles.js`, `phone.js` |
 | graphics settings on phones | `phoneslow.js` |
+| panels and gears on phones | `phonefriends.js` |
 | loading screen, pause menu | `menu.js`, `hero.js` |
 | how menus open, close and highlight | `motion.js` |
 
@@ -107,6 +108,7 @@ Units are metres. x points east, z points south, y up. The front of a car points
 - Windows compiles big shaders very slowly: one wall shader once froze the start for half a minute. Call large functions once, not in several branches, use no screen derivatives inside branches, and time every large new shader on Windows.
 - three.js makes each shader for a certain number of lights and shadows. Switching a light on or off, or the shadows, means other shaders for everything in view, and the game stands still for up to half a minute. The lamp of a room is therefore made of the two headlight beams (`bulb` in `main.js`), and `quality()` gets the other shaders ready in the background before it changes over.
 - On phones shadows and picture effects are settled when the game loads (`fixed` in `main.js`) and never change while it runs: building every shader again right after Drive is more than a phone can take, and the browser may load the page again.
+- Phones close the page when memory runs short. Behind the panels in `COVER` (`main.js`) nothing is drawn there; add a new panel that hides the whole game. While loading, lists that grow go through `grow` and `spare` in `cells.js`, which use old ones again.
 - A scene with light of its own, like the workshop, needs shaders of its own: ask for them with `fitOut` in `main.js`.
 - An order for a shader stays in the browser until the next picture. While the page loads there is none, so call `flush()` on the WebGL context after ordering (`ahead` in `main.js`).
 - Such pauses show only on a first visit, because the browser keeps finished shaders. Test with a new browser profile.

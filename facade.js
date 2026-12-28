@@ -237,7 +237,7 @@ export async function raise(turn) {
       }
     }
   }
-  await buildYards(homes, (x, z) => tile(tiles, T, x, z), f => turn(F2 + f * (F3 - F2))); k = 0;
+  late.length = 0; await buildYards(homes, (x, z) => tile(tiles, T, x, z), f => turn(F2 + f * (F3 - F2))); homes.length = 0; k = 0;
   // third pass: the detailed facades of the harbour, Kings Avenue and Neapolis University area
   TX.length = 0; W.fine = []; const mid = v => (Math.floor(v / 140) + .5) * 140, rich = (x, z) => Math.hypot(mid(x) - HC[0], mid(z) - HC[1]) < 340;   // phones: ordinary houses keep their flat facades, except around the harbour
   for (const q of realQ) {
