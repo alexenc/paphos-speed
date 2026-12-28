@@ -58,7 +58,11 @@
 
 <section id="title" inert>
   <div><h1>APHRODITE <i>SPEED</i></h1><p>The real streets of Paphos, from the harbour to the old town. Pick your car.</p>
-  <button id="tEvent" type="button" hidden></button>
+  <section id="tEvent" aria-labelledby="tEvH" hidden>
+    <div id="tEvS"><b>This week's event</b><span id="tEvL"></span></div>
+    <div id="tEvA"><h2 id="tEvH"></h2><span id="tEvW"></span><form id="tEvF"><input id="tEvN" maxlength="14" autocomplete="off" placeholder="Your name" aria-label="Your name on the board"><button id="tEvGo">Race now</button></form><small id="tEvP">Everybody sees your name, car and best lap. We keep your laps and may show a replay of them.</small><span id="tEvM" role="status"></span></div>
+    <div id="tEvC"><ol id="tEvB" aria-label="The fastest laps"></ol><button id="tEvAll" type="button"></button></div>
+  </section>
   <div id="carsT" class="rides" role="group" aria-label="Your car"></div>
   <div class="go"><button id="start" disabled>Drive</button><button id="tHero" type="button">Your character</button><button id="tMe" type="button" hidden>Save your progress</button><button id="tMenu" type="button" aria-expanded="false" aria-controls="menu">Public games and news <b></b></button><label id="gearT"><input id="tMan" type="checkbox"><span><b>Manual gears</b><i class="pc">Q down, E up. V switches while you drive</i><i class="ph">+ and − buttons. Off: automatic</i></span></label></div><small id="loadMsg" role="status"></small></div>
   <aside id="menu" aria-label="Public games and news">

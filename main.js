@@ -368,9 +368,9 @@ function toField() {
   if (chal) endChal(); if (quest.on) quest.end('Quest cancelled'); job = null; dropLoan(); if (foot?.ride) leaveRide('You left the car'); inside = false; shop.lamp.visible = false; if (me) { const s = me.s; Object.assign(s, { wx: 0, wz: 0, r: 0, speed: 0 }); lastCar = me; me = null; poseCar(lastCar); hero.visible = true; }
   foot = { x: FIELD.x, z: FIELD.z - FIELD.hl + 1.2, y: groundH(FIELD.x, FIELD.z - FIELD.hl + 1.2), th: Math.PI, vy: 0, v: 0, ph: 0 }; look.yaw = Math.PI; look.pitch = -.05; clearGuide(); camSnap = true; syncTouch(); updateNear(foot.x, foot.z, true);
 }
-// onto the circuit in your own car, rolling up to the start line
-function toTrack() {
-  if (chal) endChal(); if (quest.on) quest.end('Quest cancelled'); job = null; dropLoan(); if (foot?.ride) leaveRide('You left the car'); if (foot) { inside = false; shop.lamp.visible = false; foot = null; hero.visible = false; } me = cars.find(c => c.own) || me || cars[0]; const [x, z, th] = circuit.grid(); Object.assign(me.s, newState(me.kind, x, z, th)); clearGuide(); look.t = 0; camSnap = true; syncTouch(); updateNear(x, z, true);
+// onto the circuit in your own car: rolling up to the start line, or standing right at it
+function toTrack(line) {
+  if (chal) endChal(); if (quest.on) quest.end('Quest cancelled'); job = null; dropLoan(); if (foot?.ride) leaveRide('You left the car'); if (foot) { inside = false; shop.lamp.visible = false; foot = null; hero.visible = false; } me = cars.find(c => c.own) || me || cars[0]; circuit.fresh(); const [x, z, th] = line ? circuit.line() : circuit.grid(); Object.assign(me.s, newState(me.kind, x, z, th)); clearGuide(); look.t = 0; camSnap = true; syncTouch(); updateNear(x, z, true);
 }
 function respawn(a, n) { const s = me.s, p = a ? placeOnRoad(...a, ...n) : placeOnRoad(s.x, s.z); Object.assign(s, newState(s.kind, p.x, p.z, p.th)); camSnap = true; }
 addEventListener('keydown', e => { if (e.target.matches?.('input,select')) { if (e.key === 'Escape') { e.target.blur(); closeP(); } return; } if (/^(Arrow|Space|Tab)/.test(e.code) && !openP && mode === 'play') e.preventDefault(); if (!e.repeat) { keys[e.code] = true; if (e.code === 'KeyH' && !WATCH) snd.horn(true); if (!e.ctrlKey && !e.metaKey) press(e.code); } });
@@ -657,7 +657,7 @@ $('start').onclick = () => { if (mode !== 'title') return; mode = 'play'; reach(
 showCredit($('title').firstElementChild);
 // the games anybody can join and what is new, beside the start button while the city loads. A game picked too early is joined as soon as the city stands
 // the event for the fastest lap. From the start screen its button begins the game first
-let andThen = null; const event = makeEvent({ save, store, toast, names: k => RIDES[k]?.short || 'Another car', tune: c => packAll(c.tuned || tuner.of(c)), looks: () => ({ paint: paintHex(save.car), hero: myLook() }), openP: () => openP, openPanel, closeP, drive: toTrack, start: f => { if (mode !== 'title') return f(); if ($('start').disabled) { andThen = f; $('loadMsg').textContent = 'The event opens as soon as the city is ready.'; } else { $('start').click(); f(); } } });
+let andThen = null; const event = makeEvent({ save, store, toast, names: k => RIDES[k]?.short || 'Another car', tune: c => packAll(c.tuned || tuner.of(c)), looks: () => ({ paint: paintHex(save.car), hero: myLook() }), openP: () => openP, openPanel, closeP, user: () => account?.name, drive: () => toTrack(true), start: f => { if (mode !== 'title') return f(); if ($('start').disabled) { andThen = f; $('loadMsg').textContent = 'The event opens as soon as the city is ready.'; } else { $('start').click(); f(); } } });
 account = makeAccount({ save, store, toast, openPanel, closeP, watching: !!WATCH, event: () => event.look(), changed: () => { const c = cars.find(q => q.own); if (c?.model && !tuner?.on) tuner?.wear(c); } });
 const menu = makeMenu({ save, store, playing: () => mode !== 'title', inLobby: () => openP === 'netP' && !multi.on, go: r => { if (mode !== 'title') multi.go(false, r); else if (!$('start').disabled) $('start').click(); } });
 // /?replay=12 shows a recorded lap instead of the game. It waits for the button, because a browser gives no sound before the first click

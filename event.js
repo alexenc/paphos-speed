@@ -7,9 +7,9 @@ const $ = i => document.getElementById(i), el = (t, x, c) => { const e = documen
 const span = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24, n = (v, w) => `${v} ${w}${v === 1 ? '' : 's'}`; return d ? n(d, 'day') + (h ? ' ' + n(h, 'hour') : '') : h ? n(h, 'hour') + (m % 60 && h < 3 ? ' ' + n(m % 60, 'minute') : '') : n(m, 'minute'); };
 const th = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'), whole = Math.round;
 
-// G: save, store, toast, names(kind), tune(car), looks() (paint and driver), openP(), openPanel, closeP, drive() (to the track), start() (leave the start screen)
+// G: save, store, toast, names(kind), tune(car), looks() (paint and driver), openP(), openPanel, closeP, user() (the claimed username, if there is one), drive() (to the start line), start() (leave the start screen)
 export function makeEvent(G) {
-  let S = null, off = 0, told = false, note = '', page = 1, find = '', asked = 0; const M = { get state() { return S; } }, clock = () => Date.now() + off;                       // off: how far this computer's clock is from the server's
+  let S = null, off = 0, told = false, note = '', page = 1, find = '', asked = 0, lead = []; const M = { get state() { return S; } }, clock = () => Date.now() + off;                       // off: how far this computer's clock is from the server's
   const phase = () => !S?.event ? '' : clock() < S.event.start ? 'soon' : clock() < S.event.stop ? 'on' : 'over', left = () => ({ soon: `Starts in ${span(S.event.start - clock())}`, on: `${span(S.event.stop - clock())} left`, over: 'It is over' })[phase()];
   const ask = async (p, b) => { const r = await fetch('./stats/race' + p, { ...(b ? { method: 'POST', body: JSON.stringify(b) } : {}), signal: AbortSignal.timeout?.(15000) }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'No answer'), { status: r.status }); return j; };
   const take = j => { S = j; asked++; if (page !== 'me') page = j.page || 1; off = j.now - Date.now(); show(); };
@@ -19,13 +19,19 @@ export function makeEvent(G) {
 
   // ---------- the start screen and the panel
   function show() {
-    const b = $('tEvent'), p = phase(), best = S?.best; b.hidden = !p; if (!p) return;
-    b.replaceChildren(el('b', S.event.title), el('span', p === 'over' ? best ? `${best.name} won with ${lapTime(best.ms / 1000)}` : left() : `${left()}${best ? `. ${lapTime(best.ms / 1000)} to beat` : p === 'on' ? '. Set the first lap' : ''}`)); if (G.openP() === 'eventP') draw();
+    const p = phase(); $('tEvent').hidden = !p; if (!p) return; if (S.from === 0 && S.found === S.total) lead = S.top.slice(0, 5); title(p); if (G.openP() === 'eventP') draw();
+  }
+  const row = l => { const li = el('li', undefined, `${l.me ? 'me' : ''}${l.place === 1 ? ' first' : ''}`); li.append(el('i', l.place), el('b', l.name), el('span', `${G.names(l.car)}${l.tuned ? ', tuned' : ''}`), el('u', lapTime(l.ms / 1000))); return li; };
+  // the battle on the start screen: the first five, your own place below them, and the way straight to the start line
+  function title(p) {
+    const me = S.me, best = S.best, t = best && lapTime(best.ms / 1000); $('tEvL').textContent = left(); $('tEvH').textContent = p === 'over' ? 'The Achna leaderboard' : 'Battle for the Achna leaderboard';
+    $('tEvW').textContent = p === 'over' ? best ? `${best.name} won with ${t}` : 'Nobody set a lap' : me?.place === 1 ? `You lead with ${t}. Stay there.` : me?.place ? `You are ${th(me.place)} of ${S.total}, ${((me.ms - best.ms) / 1000).toFixed(3)} s behind ${best.name}` : best ? `${t} to beat, with any car` : p === 'on' ? 'No lap yet. Yours could be the first.' : 'Any car, as many laps as you like.';
+    $('tEvF').hidden = p === 'over'; $('tEvN').hidden = !!me || !!G.user(); $('tEvP').hidden = !!me || p === 'over'; $('tEvGo').textContent = p === 'soon' ? 'Practise now' : 'Race now'; if (!$('tEvN').value && document.activeElement !== $('tEvN')) $('tEvN').value = G.save.name || '';
+    const L = lead.map(row); if (me?.place > lead.length) { const l = row({ ...me, me: true }); l.children[2].textContent = 'You'; L.push(l); } $('tEvB').replaceChildren(...L); $('tEvC').hidden = !L.length; $('tEvAll').textContent = S.total > 1 ? `See all ${S.total} drivers` : 'See the board';
   }
   function draw() {
     const p = phase(), me = S.me; $('evT').textContent = S.event.title; $('evL').textContent = left(); $('evS').textContent = p === 'over' ? 'These are the results.' : 'Drive the fastest clean lap at Achna Speedway. Any car, any upgrades. Every lap counts, as often as you like, and your best one is on the board.';
     $('evF').hidden = p === 'over'; $('evGo').textContent = me ? 'Drive to the track' : 'Take part'; $('evM').textContent = note || (me ? me.place ? `You are ${th(me.place)} of ${S.total} with ${lapTime(me.ms / 1000)}${me.next ? `, ${((me.next.ms - me.ms) / -1000).toFixed(3)} s behind ${me.next.name}` : ''}` : p === 'on' ? 'You are in. Your next clean lap counts.' : p === 'soon' ? 'You are in. Laps count from the start.' : '' : ''); $('evN').textContent = me ? '' : 'Your name, car and best lap are shown to everybody. We keep your laps and may show a replay of them.'; if (document.activeElement !== $('evName')) $('evName').value = me?.name || G.save.name || '';
-    const row = l => { const li = el('li', undefined, `${l.me ? 'me' : ''}${l.place === 1 ? ' first' : ''}`); li.append(el('i', l.place), el('b', l.name), el('span', `${G.names(l.car)}${l.tuned ? ', tuned' : ''}`), el('u', lapTime(l.ms / 1000))); return li; };
     $('evB').replaceChildren(...(S.top.length ? S.top.map(row) : [el('li', find ? 'No player with that name on the board.' : p === 'soon' ? 'The board fills when the event starts.' : 'No lap yet. Yours could be the first.', 'none')]));
     const many = S.total > S.top.length || !!find; $('evQ').hidden = !many; $('evMe').hidden = !me?.place || S.top.some(l => l.me); $('evPg').hidden = S.pages < 2; $('evPrev').disabled = S.page < 2; $('evNext').disabled = S.page >= S.pages; $('evAt').textContent = `${S.from + 1} to ${S.from + S.top.length} of ${S.found}`;
   }
@@ -36,7 +42,17 @@ export function makeEvent(G) {
     e.preventDefault(); const name = cleanName($('evName').value), b = $('evGo'); if (!$('evName').value.trim()) { note = 'Type a name first.'; draw(); return $('evName').focus(); } b.disabled = true; note = '';
     try { if (S.me?.name !== name) { take(await ask('/join', { name })); G.save.name = name; G.store(); } G.closeP(); G.drive(); if (phase() === 'soon') G.toast(`Laps count in ${span(S.event.start - clock())}. Until then you can practise`, 5); } catch (x) { note = x.status ? x.message : 'No connection. Try again.'; draw(); } b.disabled = false;
   };
-  $('tEvent').onclick = () => G.start(M.open);
+  $('tEvAll').onclick = () => G.start(M.open);
+  // Straight to the start line. The game begins within the click, because browsers allow sound only there, and the name is sent meanwhile. If the server doesn't take it, the panel opens and says why
+  $('tEvF').onsubmit = e => {
+    e.preventDefault(); const typed = G.user() || $('tEvN').value, name = cleanName(typed), fresh = !S.me; if (fresh && !typed.trim()) { $('tEvM').textContent = 'Type a name first. Everybody sees it on the board.'; return $('tEvN').focus(); } $('tEvM').textContent = ''; $('tEvN').blur();
+    G.start(async () => {
+      G.drive(); const go = () => G.toast(phase() === 'soon' ? `Laps count in ${span(S.event.start - clock())}. Until then you can practise` : 'The lap starts when you cross the line. Stay on the track and it counts', 5); if (!fresh) return go();
+      try { take(await ask('/join', { name })); G.save.name = name; G.store(); go(); } catch (x) { M.open(); $('evName').value = typed; note = x.status ? x.message : 'No connection. Try again.'; draw(); }
+    });
+  };
+  // on a wide screen it stands at the top of the column on the right, otherwise between the title and the cars
+  { const wide = matchMedia('(min-width:1180px) and (min-height:620px)'), put = () => wide.matches ? $('menu').prepend($('tEvent')) : $('carsT').before($('tEvent')); wide.addEventListener('change', put); put(); }
   // what the Challenges panel shows, or nothing
   M.card = () => { if (!phase()) return null; const best = S.best; return { id: 'event', n: S.event.title, d: phase() === 'over' ? 'The event is over. See who was the fastest.' : 'Who drives the fastest lap at Achna Speedway? Any car, any upgrades, as many laps as you like.', s: left(), best: S.me?.place ? `You are ${th(S.me.place)} of ${S.total}. ${lapTime(best.ms / 1000)} by ${best.name}` : best ? `${lapTime(best.ms / 1000)} by ${best.name}` : 'No lap yet', b: phase() === 'over' ? 'See the results' : S.me ? 'See the board' : 'Take part', f: () => { G.closeP(); M.open(); } }; };
   M.place = () => phase() === 'on' && S.me ? S.me.place ? `${th(S.me.place)} of ${S.total}` : 'Your next lap counts' : '';
