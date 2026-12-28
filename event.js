@@ -31,7 +31,7 @@ export function makeEvent(G) {
   }
   $('evPrev').onclick = () => turn(S.page - 1); $('evNext').onclick = () => turn(S.page + 1); $('evMe').onclick = () => { find = $('evFind').value = ''; turn('me'); };
   { let t; $('evFind').oninput = () => { clearTimeout(t); t = setTimeout(() => { find = $('evFind').value.trim(); page = 1; load(); }, 250); }; }
-  M.open = () => { if (!S?.event) return; note = ''; find = $('evFind').value = ''; page = 1; G.openPanel('eventP'); draw(); load(); };
+  M.look = load; M.open = () => { if (!S?.event) return; note = ''; find = $('evFind').value = ''; page = 1; G.openPanel('eventP'); draw(); load(); };
   $('evF').onsubmit = async e => {
     e.preventDefault(); const name = cleanName($('evName').value), b = $('evGo'); if (!$('evName').value.trim()) { note = 'Type a name first.'; draw(); return $('evName').focus(); } b.disabled = true; note = '';
     try { if (S.me?.name !== name) { take(await ask('/join', { name })); G.save.name = name; G.store(); } G.closeP(); G.drive(); if (phase() === 'soon') G.toast(`Laps count in ${span(S.event.start - clock())}. Until then you can practise`, 5); } catch (x) { note = x.status ? x.message : 'No connection. Try again.'; draw(); } b.disabled = false;

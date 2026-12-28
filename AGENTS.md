@@ -60,6 +60,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 | sounds | `sfx.js`, `sndothers.js`, `limit.js` |
 | the guests who greet you | `cameos.js` |
 | the circuit, cars' numbers, tuning parts | `node test/race.mjs` in `server/`: no honest lap may get a flag |
+| usernames and saved games | `node test/accounts.mjs` and `node test/account-game.mjs` in `server/` |
 | recorded laps and their replay | `node test/race.mjs` and `node test/replay.mjs` in `server/` |
 | panels and start screen | `challenges.js`, `titles.js`, `phone.js` |
 | graphics settings on phones | `phoneslow.js` |
@@ -94,6 +95,7 @@ Units are metres. x points east, z points south, y up. The front of a car points
 | `loading.js`, `pause.js` | the street map that lights up while the game loads, and the pause menu |
 | `motion.js` | the motion of the menus, with the part "motion" at the end of `style.css` |
 | `event.js`, `track.js` | the event for the fastest lap: its board and sending laps; the line of the circuit, shared with the server |
+| `account.js` | usernames: the panel, sending the saved game to the server and putting two versions together |
 | `telemetry.js`, `replay.js` | the full trace of a lap, shared with the server, and playing one in the game: `/?replay=<number>`, for the owner only |
 | `news.js` | what is new on the start screen |
 | `art/` | scripts that painted textures and skies, run by hand |
@@ -149,6 +151,10 @@ Units are metres. x points east, z points south, y up. The front of a car points
 - Whatever the player's own game does at the line, the message about the new lap can arrive before the finished one. `crossed()` in `server/stats/race.js` sorts that out.
 - While a recorded lap is shown (`WATCH` in `main.js`) `tick()` runs `tickLap()` instead, and nothing is saved.
 - Nothing the game sends is trusted, and the repository is public: a check must not depend on something hidden in the page.
+
+**Saved games**
+- With a username the saved game (`save` in `main.js`) also goes to the server. Two devices can change it at once: `combine()` in `account.js` puts them together. A new record (best time, highest speed) needs a rule there, a setting that belongs to the device goes into `LOCAL`; for everything else the latest change counts.
+- Save with `store()`, never straight to `localStorage`.
 
 **The compiled version**
 - `server/build.mjs` makes small edits to some files (the list `EDITS`) and stops if one no longer fits. If you change such a line, update the edit.
