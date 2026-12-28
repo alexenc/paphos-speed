@@ -16,8 +16,8 @@ const MARC = {
   says: [['Hi, I’m Marc Lou. Locked in, in Paphos.']],
 };
 const RICO = {
-  name: 'Rico', look: look({ fit: nth(BUILDS, 'Average'), skin: '#c08f71', face: '44464444', hair: nth(HAIRS, 'Short and messy'), hc: '#2e2019', beard: nth(BEARDS, 'Stubble'), top: nth(TOPS, 'Short-sleeved shirt'), tc: '#f2f1ed', low: nth(LOWS, 'Shorts'), lc: '#b79f78', gl: 2, sc: '#f2f1ed' }),
-  says: [['Ela re malaka! Cyprus is the best.', '“Ela re malaka”: “Come on, mate!” in Greek, between friends'], ['Paphos is the best!']],
+  name: 'Rico', look: look({ fit: nth(BUILDS, 'Strong'), skin: '#d3a283', face: '54345636', eye: 4, hair: nth(HAIRS, 'Short and messy'), hc: '#a07a4a', beard: nth(BEARDS, 'None'), top: nth(TOPS, 'Long-sleeved shirt'), tc: '#f2f1ed', low: nth(LOWS, 'Shorts'), lc: '#b79f78', sc: '#f2f1ed' }),
+  says: [['Ela re malaka! Cyprus is the best. Fuck taxes, reee malaka!', '“Ela re malaka”: “Come on, mate!” in Greek, between friends'], ['Paphos is the best!']],
 };
 const TABLE = [-270.5, 1130.9], SEAWARD = Math.atan2(.497, -.87);        // Rico's table, and the way he looks: over the promenade to the sea
 const NEAR = 170, HEAR = 4.2, PI = Math.PI, hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), soft = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
