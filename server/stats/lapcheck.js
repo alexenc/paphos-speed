@@ -9,7 +9,11 @@ import { PARTS, SLIDES, stock, unpackAll, specOf } from '../src/tune.js';
 trace();
 const G = 9.81, STEP = 4, hyp = Math.hypot, int = Number.isSafeInteger;
 export const CARS = Object.keys(SPECS), LOW = 20e3, HIGH = 6e5;             // a lap has between 20 seconds and 10 minutes
-const ASIDE = .3, FAST = 1.2, EARLY = 1500, SLOW = 8000;                   // metres past the edge; share of the possible speed: a test driver with 18 cars and 7 set-ups reached 1.17, because sliding cars get a push; and how far the server's clock may differ
+const ASIDE = .3, EARLY = 1500, SLOW = 8000;                               // metres past the edge; how far the server's clock may differ
+// How far a lap may go past the simple limits below. Measured with a computer driver that learned near-perfect laps with all 18 cars, standard and with every upgrade (it did 0:59 with a standard STI):
+// PULL: speeding up over 100 m, as a part of what the engine can do. Honest laps stay under 1; TOW is what a slipstream and the slopes of the track can add, in m/s2.
+// BEND: speed over 100 m. Braking while turning and the handbrake bend the path far more than the grip in the car's numbers, so honest laps reached 1.7. WHOLE: the same for the lap, honest laps reached 1.11
+const PULL = 1.05, TOW = 1.8, BEND = 2.1, WHOLE = 1.25, SPAN = 25;
 
 // what came in, or null when it isn't a lap at all: { k: car, t: its parts, ms, s: three sectors in ms, w: places as [ms, cm, cm] each as the difference to the one before }
 export function read(b) {
@@ -37,8 +41,8 @@ function limits(c) {
   return { push, side: c.mu * G * (c.lat || 1) * (c.bite || 1) * (1 + Math.max(c.pull || 0, c.tuck || 0, 0)) * 1.05, brake: v => c.mu * G * 1.05 + c.drag * v * v / c.m };
 }
 // how fast the car could have been at every point of the path that was driven, with a flying start
-function possible(P, c) {
-  const L = limits(c), n = P.length, V = P.map((p, i) => { const a = P[Math.max(0, i - 3)], b = P[Math.min(n - 1, i + 3)], h = Math.atan2(p[1] - a[1], p[0] - a[0]), g = Math.atan2(b[1] - p[1], b[0] - p[0]), l = (hyp(p[0] - a[0], p[1] - a[1]) + hyp(b[0] - p[0], b[1] - p[1])) / 2, k = i > 2 && i < n - 3 ? Math.abs(Math.atan2(Math.sin(g - h), Math.cos(g - h))) / l : 0; return Math.min(110, Math.sqrt(L.side / Math.max(k, 1e-4))); });
+function possible(P, L) {
+  const n = P.length, V = P.map((p, i) => { const a = P[Math.max(0, i - 3)], b = P[Math.min(n - 1, i + 3)], h = Math.atan2(p[1] - a[1], p[0] - a[0]), g = Math.atan2(b[1] - p[1], b[0] - p[0]), l = (hyp(p[0] - a[0], p[1] - a[1]) + hyp(b[0] - p[0], b[1] - p[1])) / 2, k = i > 2 && i < n - 3 ? Math.abs(Math.atan2(Math.sin(g - h), Math.cos(g - h))) / l : 0; return Math.min(110, Math.sqrt(L.side / Math.max(k, 1e-4))); });
   for (let i = 1; i < n; i++) V[i] = Math.min(V[i], Math.sqrt(Math.max(1, V[i - 1] ** 2 + 2 * STEP * L.push(V[i - 1])))); for (let i = n - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * STEP * L.brake(V[i + 1]))); return V;
 }
 
@@ -63,6 +67,12 @@ export function check(lap, gone) {
   // the speed: the same path at evenly spaced points, against what this car can do there
   if (!jump && !holes) {
     const P = []; let want = 0, run = 0; for (let i = 1; i < way.length; i++) { const [t0, x0, z0] = way[i - 1], [t, x, z] = way[i], d = hyp(x - x0, z - z0); while (want <= run + d && d > 0) { const u = (want - run) / d; P.push([x0 + (x - x0) * u, z0 + (z - z0) * u, t0 + (t - t0) * u]); want += STEP; } run += d; }
-    if (P.length > 20) { const V = possible(P, car.spec); let most = 0, need = 0; for (let i = 4; i < P.length - 4; i++) { need += STEP / V[i]; most = Math.max(most, 8 * STEP / (P[i + 4][2] - P[i - 4][2]) / (V.slice(i - 4, i + 5).reduce((a, v) => a + v, 0) / 9)); } const took = P[P.length - 5][2] - P[4][2]; check.last = { most, share: need / took }; if (most > FAST || need > took) no.push(`Faster than this car can go: ${Math.round(Math.max(most, need / took) * 100)}% of its limit`); }
+    const n = P.length; if (n > SPAN + 12) {
+      const L = limits(car.spec), V = possible(P, L), v = P.map((p, i) => i > 1 && i < n - 2 ? 4 * STEP / (P[i + 2][2] - P[i - 2][2]) : 0); let pull = 0, bend = 0, need = 0;
+      for (let i = 4; i < n - 4; i++) need += STEP / V[i];
+      for (let i = 4; i + SPAN < n - 4; i++) { let work = 0, t = 0; for (let j = i; j < i + SPAN; j++) { work += STEP * (Math.max(0, L.push(v[j])) + TOW); t += STEP / V[j]; } pull = Math.max(pull, (v[i + SPAN] ** 2 - v[i] ** 2) / 2 / work); bend = Math.max(bend, t / (P[i + SPAN][2] - P[i][2])); }
+      const whole = need / (P[n - 5][2] - P[4][2]), pc = q => `${Math.round(q * 100)}% of its limit`; check.last = { pull, bend, whole };
+      if (pull > PULL) no.push(`Speeds up harder than this car can: ${pc(pull)}`); if (bend > BEND || whole > WHOLE) no.push(`Faster than this car can go: ${pc(whole > WHOLE ? whole : bend)}`);
+    }
   } return no;
 }
