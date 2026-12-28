@@ -1,4 +1,4 @@
-// The six garages of Petra Tuning (a made-up name). Each one stands on a free lot beside the road, with an open bay that you drive into.
+// The seven garages of Petra Tuning (a made-up name). Each one stands on a free lot beside the road, with an open bay that you drive into.
 // prepareLots() has to run before the trees and lamps are planted, buildPits() after the houses. atPit() says when a car is inside a bay.
 import * as THREE from 'three';
 import { W, groundH, hashWall } from './world.js';
@@ -9,6 +9,7 @@ export const NAME = 'Petra Tuning';
 export const PITS = [
   { area: 'Harbour', x: -621.3, z: 891, n: [-.995, -.105] }, { area: 'Kings Avenue', x: -526.1, z: 180.6, n: [-.523, -.852] }, { area: 'Stadium', x: 1984.5, z: -268.7, n: [.829, .559] },
   { area: 'Old town', x: 405.9, z: -907, n: [.633, -.775] }, { area: 'Seafront', x: 827.9, z: 1760.3, n: [-.876, -.483] }, { area: 'Konia', x: 3653.1, z: -2265.4, n: [-.2, -.98] },
+  { area: 'Achna Speedway', x: -1424.6, z: 1249.2, n: [.786, -.619] },                                   // on the outside of the last bend before the arch
 ];
 for (const p of PITS) { const l = Math.hypot(...p.n); p.n = p.n.map(v => v / l); p.name = `${NAME}, ${p.area}`; p.ry = Math.atan2(p.n[0], p.n[1]); }
 // the building in its own measurements: +z is towards the road. HW half width, F front wall, B back wall, D half the width of the open door
