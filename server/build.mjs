@@ -19,6 +19,7 @@ const EDITS = {
   // the graphics version
   'gfx.js': [["fetch('./sky.json')", 'fetch(DATAFILES.sky)'], ['`./clouds_${k}.webp`', 'PICFILES[`clouds_${k}.webp`]']],
   'sound.js': [["await fetch('./audio/takes.bin')", "TAKESFILE ? await fetch(TAKESFILE) : { ok: false }"], ["new Worker('./engine.js'", 'new Worker(ENGINEFILE']],
+  'cats.js': [["'./tex/cats.webp'", "PICFILES['tex/cats.webp']"]],
   'entrance.js': [["'tex/achna.webp'", "PICFILES['tex/achna.webp']"]],
   // the helper that puts up the houses is a file of its own, and three.js comes along in it
   'early.js': [["new Worker('./town.js'", 'new Worker(TOWNFILE']], 'three.js': [["'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js'", "'three'"]],

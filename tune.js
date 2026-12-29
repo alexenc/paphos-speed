@@ -30,7 +30,7 @@ export const LOOKS = [
   { id: 'sp', name: 'Spoiler', items: [['Original', 0], ['None', 0], ['Lip', 400], ['Ducktail', 800], ['Street wing', 1300], ['Big race wing', 2200]] },
   { id: 'kt', name: 'Body kit', items: [['Original', 0], ['Street kit', 1800], ['Race kit', 3600], ['Off-road kit', 1600]] },
   { id: 'sc', name: 'Bonnet scoop', items: [['Original', 0], ['Small scoop', 500], ['Wide scoop', 800], ['Twin vents', 700]] },
-  { id: 'vy', name: 'Vinyl', items: [['None', 0], ['Twin stripes', 400], ['Single stripe', 350], ['Side stripes', 400], ['Tribal waves', 700], ['Flames', 700], ['Chequers', 600], ['Speed lines', 500], ['Island sunset', 800]] },
+  { id: 'vy', name: 'Vinyl', items: [['None', 0], ['Twin stripes', 400], ['Single stripe', 350], ['Side stripes', 400], ['Tribal waves', 700], ['Flames', 700], ['Chequers', 600], ['Speed lines', 500], ['Island sunset', 800], ['Paw prints', 0, 'A present from the hidden cats', 15]] },
   { id: 'vc', name: 'Vinyl colour', items: [['White', 0], ['Black', 0], ['Red', 0], ['Yellow', 0], ['Blue', 0], ['Orange', 0], ['Lime', 0], ['Pink', 0], ['Silver', 0]] },
   { id: 'fi', name: 'Paint finish', items: [['Original', 0], ['Gloss', 200], ['Metallic', 500], ['Matt', 900], ['Satin chrome', 1500]] },
   { id: 'ti', name: 'Window tint', items: [['Original', 0], ['Dark', 200], ['Black', 300], ['Blue', 300], ['Amber', 300]] },

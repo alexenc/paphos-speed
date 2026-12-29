@@ -39,6 +39,7 @@
   <button id="bMap" aria-label="Open the map"><canvas id="mini" width="360" height="360"></canvas><span>MAP</span></button><b id="streetName">Paphos</b>
   <div id="tach"><b id="spd">0</b><span>KM/H</span><i id="gear"></i><div><i id="rev"></i></div><div id="nos" hidden><i></i></div></div>
   <button id="bBack" hidden>Back to your car<kbd>R</kbd></button>
+  <button id="bLap" hidden>Restart lap<kbd>R</kbd></button>
   <button id="bEmo" hidden>Emotes<kbd>B</kbd></button>
   <div id="prompt" hidden></div>
   <div id="toast" role="status"></div>
@@ -95,6 +96,8 @@
 </section>
 
 <section id="retosP" class="panel sheet" hidden><header><h2>Challenges</h2><div id="retosF" role="group" aria-label="Kind of challenge"></div><button class="x" data-close>Close</button></header><div id="retosL"></div></section>
+
+<section id="catsP" class="panel sheet" aria-labelledby="catsT" hidden><h2 id="catsT">Hidden cats</h2><p id="catsN" role="status"></p><div id="catsG"></div><div id="catsL"></div><button class="x" data-close>Close</button></section>
 
 <section id="eventP" class="panel sheet" aria-labelledby="evT" hidden><h2 id="evT"></h2><p id="evL"></p><p id="evS"></p>
   <form id="evF"><label>Your name<input id="evName" maxlength="14" autocomplete="off" placeholder="Driver"></label><button id="evGo">Take part</button><small id="evN"></small></form><p id="evM" role="status"></p><button id="evKeep" type="button" hidden>Claim a username to keep your laps on every device</button>

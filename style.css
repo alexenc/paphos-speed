@@ -14,6 +14,7 @@ button:hover{background:#fff}button:focus-visible,input:focus-visible,select:foc
 #hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
 #goal{position:absolute;left:50%;top:76px;transform:translateX(-50%);background:var(--lime);border-radius:8px;padding:8px 8px 8px 16px;display:flex;gap:14px;align-items:center;max-width:44vw}
 #goalT{font-size:22px;font-variant-numeric:tabular-nums;color:var(--pink);white-space:nowrap}#goalS{font-size:14px;line-height:1.2}
+/* off the track: a new lap, in the middle where the eyes are */#bLap{position:absolute;left:50%;translate:-50% 0;bottom:96px;background:#ffd23e;color:#14171d;font-size:20px;font-weight:800;padding:13px 24px;white-space:nowrap;box-shadow:0 4px 18px #0006}#bLap:hover{background:#ffe07a}#bLap kbd{margin:0 -6px 0 12px;border-color:#14171d70}body.touch #bLap kbd{display:none}#bLap:not([hidden])~#prompt{bottom:166px}
 #bBack{position:absolute;right:24px;bottom:76px;background:var(--blue);color:#fff;white-space:nowrap}#bBack kbd{margin:0 -4px 0 10px}body.touch #bBack kbd{display:none}
 #prompt{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 18px;border-radius:8px;text-align:center}
 #toast{position:absolute;left:50%;top:146px;transform:translateX(-50%);font-size:22px;font-weight:700;color:#fff;text-shadow:0 1px 6px #000a,0 0 2px #000;text-align:center;opacity:0;transition:opacity .3s;width:min(90vw,620px)}
@@ -163,7 +164,7 @@ h1 i{color:#ffd23e}#start{background:#ffd23e!important;color:#161c2a!important}
 @media(max-aspect-ratio:1/1){#heroA{top:auto;width:100%;height:54%}#heroA header{display:none}#heroT{padding:10px 12px 0}}
 #title #tHero{background:#ffffff26;font-size:17px;padding:12px 18px}#title #tHero:hover{background:#ffffff3d}
 /* paintball */#pb{position:absolute;inset:0;pointer-events:none;color:#fff;overflow:hidden}#pb[hidden],#pbT[hidden]{display:none}#pb button{pointer-events:auto}#pb ol,#pb ul{list-style:none;margin:0;padding:0}#pb p{margin:0}
-body.pb #netL,body.pb #bBack,body.pb #bEmo,body.pb #pEmo,body.pb #keys,body.pb #pF,body.pb #pE,body.pb #prompt{display:none!important}
+body.pb #netL,body.pb #bBack,body.pb #bLap,body.pb #bEmo,body.pb #pEmo,body.pb #keys,body.pb #pF,body.pb #pE,body.pb #prompt{display:none!important}
 #pbX{position:absolute;left:50%;top:50%}#pbX i{position:absolute;background:#fff;box-shadow:0 0 2px #000c}#pbX i:nth-child(-n+2){width:2px;height:9px;left:-1px}#pbX i:nth-child(n+3){height:2px;width:9px;top:-1px}#pbX i:nth-child(1){bottom:var(--g)}#pbX i:nth-child(2){top:var(--g)}#pbX i:nth-child(3){right:var(--g)}#pbX i:nth-child(4){left:var(--g)}#pbX.hit i{background:#ffd23e}#pbX.head i{background:#ff4d3d}#pbX.hit::after{content:'';position:absolute;left:-13px;top:-13px;width:26px;height:26px;background:linear-gradient(45deg,transparent 47%,#fff 47% 53%,transparent 53%),linear-gradient(-45deg,transparent 47%,#fff 47% 53%,transparent 53%);-webkit-mask:radial-gradient(circle,transparent 5px,#000 6px);mask:radial-gradient(circle,transparent 5px,#000 6px)}
 #pbS{position:absolute;left:50%;top:76px;transform:translateX(-50%);background:#151c2bd9;border-radius:10px;padding:6px 18px 8px;text-align:center;white-space:nowrap;font-size:14px}#pbC{display:block;font:800 30px/1.05 Saira,Verdana,sans-serif;font-variant-numeric:tabular-nums}#pbC.late,#pbA.late{color:#ff8a7d}#pbN b{display:inline-block;margin:2px 4px 0;padding:0 10px;border-radius:5px;background:var(--c);color:#0b1322;font-size:16px}
 #pbL{position:absolute;left:20px;top:92px;min-width:170px;background:#151c2bc4;border-radius:10px;padding:6px 0!important;font-size:14px}#pbL li,#pbR li{display:grid;grid-template-columns:10px 1fr auto;gap:9px;align-items:center;padding:3px 12px}#pbL i,#pbR i{width:10px;height:10px;border-radius:50%}#pbL b,#pbR b{font-weight:600}#pbL .me b,#pbR .me b{color:#ffd23e}#pbL span,#pbR span{font-weight:700;font-variant-numeric:tabular-nums}
@@ -242,7 +243,7 @@ button:not(:disabled):active{scale:.95;transition-duration:.06s}:is(#optP nav,#n
 .reto img{transition:scale .45s var(--out)}.reto .pic{overflow:hidden}.seg span{transition:background-color .18s,color .18s}#tuneF .bars i{transition:width .3s var(--out),background-color .2s}#tuneF dd{transition:color .2s}
 @media(hover:hover){
 button:hover,.reto:hover{transition-duration:.1s}button:not(:disabled):hover{filter:brightness(1.1)}
-:is(.x,.go>button,#netNew,#evGo,#netJoin,#netCopy,#pit button,#pick button,#netAsk button,#top button,.card button,#questP button,#pelP button,#bBack,#bEmo,.dots button,.tints button):not(:disabled):hover{scale:1.05}
+:is(.x,.go>button,#netNew,#evGo,#netJoin,#netCopy,#pit button,#pick button,#netAsk button,#top button,.card button,#questP button,#pelP button,#bBack,#bLap,#bEmo,.dots button,.tints button):not(:disabled):hover{scale:1.05}
 .ride:hover{scale:1.02}#title .ride:not([aria-pressed=true]):hover{background:#ffffff38}
 .reto:hover{scale:1.015;box-shadow:0 8px 22px #13223c40}.reto:hover img{scale:1.06}
 }
@@ -269,8 +270,8 @@ button:hover,.reto:hover{transition-duration:.1s}button:not(:disabled):hover{fil
 
 /* over the game */
 #goal,#netAsk,#prompt,#emoP,#pick,#lap,.bubble{transition:opacity .18s,translate .26s var(--out)}#toast{translate:0 12px;transition:opacity .25s,translate .3s var(--out)}#toast.on{translate:0 0}
-:is(#goal,#netAsk,#prompt,#emoP,#pick,#lap,#bBack,#bEmo,.bubble)[hidden]{opacity:0;transition:opacity .13s,translate .13s ease-in,display .13s allow-discrete}#emoP[hidden],#pick[hidden]{translate:0 12px}#netAsk[hidden]{translate:0 -16px}
-@starting-style{#goal,#netAsk,#prompt,#emoP,#pick,#lap,#bBack,#bEmo,.bubble{opacity:0}#goal{translate:0 -16px}#netAsk{translate:0 -40px}#prompt{translate:0 8px}#emoP,#pick{translate:0 20px}#bBack,#bEmo{translate:20px 0}}
+:is(#goal,#netAsk,#prompt,#emoP,#pick,#lap,#bBack,#bLap,#bEmo,.bubble)[hidden]{opacity:0;transition:opacity .13s,translate .13s ease-in,display .13s allow-discrete}#emoP[hidden],#pick[hidden]{translate:0 12px}#netAsk[hidden]{translate:0 -16px}
+@starting-style{#goal,#netAsk,#prompt,#emoP,#pick,#lap,#bBack,#bLap,#bEmo,.bubble{opacity:0}#goal{translate:0 -16px}#netAsk{translate:0 -40px}#prompt{translate:0 8px}#emoP,#pick{translate:0 20px}#bBack,#bEmo{translate:20px 0}}
 }
 /* held upright the panels at the side stand at the bottom, and a page of the pause menu pushes the list away */
 @media(prefers-reduced-motion:no-preference) and (max-aspect-ratio:1/1){
@@ -305,3 +306,11 @@ button:hover,.reto:hover{transition-duration:.1s}button:not(:disabled):hover{fil
 /* the smallest phones */@media(max-aspect-ratio:1/1) and (max-height:600px){.phone #title>div:first-child{padding:8px 14px 10px}.phone #title h1{font-size:26px;margin-bottom:6px}.phone #title .rides{padding-top:8px;margin-bottom:8px}.phone #title .ride{min-height:46px;padding:4px 12px}.phone #title .go #start{min-height:52px}}
 @media(max-width:350px){.phone #top #bRetos{font-size:0;gap:0;padding:8px 14px}.phone #stick{left:6px;width:116px;height:116px}.phone #title .ride .num{display:none!important}.phone #title .ride{min-height:38px}.phone #stick i{left:29px;top:29px}.phone #title .go button:not(#start){font-size:13.5px;padding:6px}}
 @media(min-aspect-ratio:1/1) and (max-width:700px){.phone.touch #bBack{left:166px;translate:none}}
+/* Restart lap on phones: above the pedals, or between the stick and the pedals when held sideways */.phone.touch #bLap{bottom:276px;min-height:54px}.phone.touch #bLap:not([hidden])~#prompt{bottom:342px}
+@media(max-height:480px){body.touch #bLap{bottom:14px}}@media(min-aspect-ratio:1/1){.phone.touch #bLap{bottom:14px;font-size:18px;padding:10px 18px}.phone.touch #bLap:not([hidden])~#prompt{bottom:78px}}@media(min-aspect-ratio:1/1) and (max-width:700px){.phone.touch #bLap{left:166px;translate:none}}
+@media(max-aspect-ratio:1/1) and (max-height:600px){.phone.touch #bLap{left:10px;translate:none;bottom:212px;font-size:18px;padding:10px 16px}}
+
+/* ---------- the hidden cats */
+#catsN{font-weight:600;font-size:17px;margin:-14px 0 16px}#catsG,#catsL{display:grid;gap:12px}#catsG{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:22px}#catsG>div{background:#13223c12;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;align-items:flex-start}#catsG>.on{background:#ffd23e}#catsG span,#catsL span{font-weight:500;font-size:14px;line-height:1.35}
+#catsG b,#catsL b{font-size:18px;line-height:1.2}#catsP button:not(.x){margin-top:auto;font-size:14px;padding:6px 14px;translate:0 4px}#catsL{grid-template-columns:repeat(auto-fill,minmax(205px,1fr))}#catsL>div{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px #13223c33;display:flex;flex-direction:column;align-items:flex-start;padding:0 14px 14px}#catsL i{align-self:stretch;margin:0 -14px 10px;aspect-ratio:4/3;background:#cfdbe6 0 0/500% 400%;transition:filter .3s}#catsL>:not(.on) i{filter:brightness(0) opacity(.32)}#catsL small{margin:2px 0 6px}
+@media(max-width:560px){#catsG{grid-template-columns:1fr 1fr;gap:8px}#catsL{grid-template-columns:1fr 1fr;gap:8px}#catsL>div{padding:0 10px 12px}#catsL i{margin:0 -10px 8px}}

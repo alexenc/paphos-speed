@@ -109,7 +109,7 @@ export function engine(rpm, load, boost, skid, speed, on, { kind = 'sti', red = 
 }
 
 // The cars of the other players: the nearest few, each from its own side, duller and quieter with distance.
-// q: id, kind, rpm, load, skid, horn, d (metres from the camera), pan (-1 left to 1 right), away (m/s, for the pitch as it passes)
+// q: id, kind, rpm, load, skid, horn, meow (the horn meows), d (metres from the camera), pan (-1 left to 1 right), away (m/s, for the pitch as it passes)
 const REACH = 170, far = new Map(), near = new Map(), doppler = v => 343 / (343 + clamp(v || 0, -90, 90));
 function farCar(set, rpm) {
   const pan = side(0, o.hull), air = filt('lowpass', 6000, .5, pan), skid = gain(0, air), horn = gain(0, air), src = [], soft = filt('lowpass', 2600, .7, horn); for (const [k, rate, to] of [['squeal', 1, skid], ['horn', .89, soft]]) { const s = ac.createBufferSource(); s.buffer = sample(k); s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(0, Math.random() * s.buffer.duration); src.push(s); }
@@ -120,7 +120,8 @@ export function others(list, max = 5) {
   for (const q of L) {
     const set = setOf(q.kind), dop = doppler(q.away); if (!SETS[set]?.done) { if (!SETS[set]) build(set); continue; } let c = far.get(q.id); if (c && c.set !== set) { c.end(); c = null; } if (!c) far.set(q.id, c = farCar(set, q.rpm * dop)); keep.add(q.id);
     const g = clamp((REACH - q.d) / 50, 0, 1) / (1 + (q.d / 14) ** 1.4); c.load += (clamp(q.load, 0, 1) - c.load) * .2; c.v.play(t, q.rpm * dop, c.load, loud(set, q.rpm, c.load) * (1 + .22 * (q.exh || 0)) * g, .06);
-    c.air.frequency.setTargetAtTime(700 + 7300 / (1 + (q.d / 40) ** 2), t, .1); c.pan.pan?.setTargetAtTime(clamp(q.pan, -1, 1) * .8, t, .08); c.skid.gain.setTargetAtTime(clamp(q.skid, 0, 1) * .5 * g, t, .06); c.horn.gain.setTargetAtTime(q.horn ? .8 * g : 0, t, .02);
+    c.air.frequency.setTargetAtTime(700 + 7300 / (1 + (q.d / 40) ** 2), t, .1); c.pan.pan?.setTargetAtTime(clamp(q.pan, -1, 1) * .8, t, .08); c.skid.gain.setTargetAtTime(clamp(q.skid, 0, 1) * .5 * g, t, .06); c.horn.gain.setTargetAtTime(q.horn && !q.meow ? .8 * g : 0, t, .02);
+    const mew = !!(q.horn && q.meow); if (mew && !c.mew) sfx('meow', .95 * g, { rate: .95, pan: q.pan * .8 }); c.mew = mew;   // the horn from the hidden cats: one meow each time it is pressed
   }
   for (const [id, c] of far) if (!keep.has(id)) { c.end(); far.delete(id); }
 }
@@ -150,7 +151,8 @@ export function crash(v, pan = 0) {
   if (!ac || !o.hits) return; v = clamp(v, 0, 1.6); const hard = clamp((v - .3) / .9, 0, 1), rate = 1.14 - .24 * hard; pan *= .7; sfx('bump', .5 + .8 * Math.min(1, v), { rate, pan: pan * .5 }); if (v > .42) sfx('crunch', .5 + 1.1 * hard, { rate, pan }); if (v > .75) sfx('glass', .2 + .5 * hard, { pan, at: rnd(.03, .07) }); duck(.3 + .45 * hard, .05 + .17 * hard);
 }
 export const thump = v => { if (ac && o.hits) { sfx('bump', Math.min(1, v), { rate: .72 }); duck(.4 * v, .1); } }, splash = () => { if (ac && o.hits) { sfx('splash', .8); duck(.5, .3); } };
-export const horn = on => { if (ac && o.hits) level('horn', on ? .68 : 0, 1, ac.currentTime, on ? .008 : .025, o.hits); };
+let meows = false; export const catHorn = v => { meows = v; };                // the horn that the hidden cats give you (cats.js)
+export const horn = on => { if (meows) return on && sfx('meow', .95, { rate: .95 }); if (ac && o.hits) level('horn', on ? .68 : 0, 1, ac.currentTime, on ? .008 : .025, o.hits); };
 // getting in: door, then the key. Getting out: open, then shut
 export function door(into) { if (!ac || !o.hits) return; sfx('open', into ? .3 : .38); sfx('shut', into ? .6 : .5, { at: into ? .24 : .46 }); o.belt = into ? ac.currentTime + .44 : 0; }
 export function foot(run, soft) { if (!ac || !o.hits) return; o.leg = !o.leg; sfx(soft ? 'soft' : 'step', .1 + .14 * clamp(run, 0, 1), { rate: (o.leg ? 1.03 : .97) * (1 + .08 * run), pan: o.leg ? .09 : -.09 }); }

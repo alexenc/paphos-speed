@@ -46,6 +46,18 @@ function click(r) { const x = make(.05); ring(x, 0, [[1850 + r() * 160, .005, 1,
 function sweep(r, up) { const x = make(.16), n = hiss(x.length, r), a = biquad(Float32Array.from(n), 'band', up ? 900 : 2100, .9), b = biquad(n, 'band', up ? 2300 : 800, .9); for (let i = 0; i < x.length; i++) { const t = i / x.length; x[i] = (a[i] * (1 - t) + b[i] * t) * Math.sin(Math.PI * t) ** 1.4; } return shot(ring(x, up ? .1 : .02, [[up ? 1500 : 980, .012, 1, 0]], .25)); }
 function bird(r) { const x = make(.9), f = 2700 + r() * 1500, n = 2 + Math.floor(r() * 4); let at = .02; for (let k = 0; k < n; k++) { const len = .05 + r() * .07, up = (r() - .4) * 1100, m = Math.round(len * RATE), o = Math.round(at * RATE); let p = 0; for (let i = 0; i < m && o + i < x.length; i++) { const t = i / m; p += TAU * (f + up * t + 260 * Math.sin(t * 19)) / RATE; x[o + i] += Math.sin(p) * Math.sin(Math.PI * t) ** 1.5 * (.6 + r() * .02); } at += len + .03 + r() * .09; } return shot(x); }
 
+// a cat: a buzzing voice whose mouth opens and closes, so that the sound goes from "ee" over "a" to "oo"
+function meow(r) {
+  const len = .55 + r() * .3, x = make(len), top = 560 + r() * 160, turn = .28 + r() * .14, air = biquad(hiss(x.length, r), 'band', 2600, .8), at = (t, a, b, c) => t < turn ? lerp(a, b, t / turn) : lerp(b, c, (t - turn) / (1 - turn)); let p = 0;
+  for (let i = 0; i < x.length; i++) {
+    const t = i / x.length, f = at(t, top * .82, top, top * .62) * (1 + .012 * Math.sin(TAU * 7 * i / RATE)), a = at(t, 420, 1050, 520), b = at(t, 2500, 1750, 950), e = Math.min(1, t / .1) * Math.min(1, (1 - t) / .4) ** 1.3; p += f / RATE; let s = 0;
+    for (let k = 1; k * f < 6500; k++) { const h = k * f; s += Math.sin(TAU * k * p) * (Math.exp(-(((h - a) / 260) ** 2)) + .55 * Math.exp(-(((h - b) / 380) ** 2)) + .16 * Math.exp(-(((h - 3400) / 600) ** 2)) + .05) / k ** .35; } x[i] = (s + air[i] * .12) * e;
+  }
+  return shot(x);
+}
+// purring: breath that is cut about 26 times a second, in and out
+function purr(r) { const x = make(2.2), n = biquad(hiss(x.length, r), 'band', 420, .6), m = biquad(hiss(x.length, r), 'band', 950, .8); let p = 0; for (let i = 0; i < x.length; i++) { const t = i / RATE, inn = (t / 1.1) % 1; p += (inn < .5 ? 27 : 24) / RATE; const k = Math.exp(-(p % 1) * 5); x[i] = (n[i] * 1.6 + m[i] * .7) * k * (inn < .5 ? .75 : 1) * Math.sin(Math.PI * Math.min(1, inn < .5 ? inn * 2 : inn * 2 - 1)) ** .4 * Math.min(1, (2.2 - t) * 2); } return shot(x); }
+
 // ---------- loops
 // a tyre that slides: rubber that sticks and lets go hundreds of times a second, never quite evenly. That gives a voice, where plain noise only hisses
 function squeal() {
@@ -68,10 +80,10 @@ function horn() { const x = make(1); for (const f of [415, 523]) for (let k = 1;
 const many = (n, spread, gap, f) => ({ n, spread, gap, f });
 export const BANKS = {
   bump: many(4, 2.2, .07, bump), crunch: many(4, 2, .12, crunch), glass: many(3, 2, .2, glass), splash: many(2, 1.5, .4, splash), whoosh: many(3, 2.5, .12, whoosh), shift: many(4, 1.2, .06, shift), pop: many(4, 2.5, 0, (r, i) => { const x = pop(31 + i * 7).map(v => v * .5); add(x, burst(r, .1, 950, .5, .014), 5); add(x, burst(r, .04, 2600, .7, .005), 3); return shot(x); }),
-  step: many(6, 1.6, .1, r => step(r)), soft: many(6, 1.6, .1, r => step(r, 1)), open: many(2, .8, .2, r => door(r)), shut: many(3, .8, .2, r => door(r, 1)), click: many(3, .5, .025, click), up: many(2, .4, .05, r => sweep(r, 1)), down: many(2, .4, .05, r => sweep(r)), bird: many(5, 2.5, .3, bird), start: many(1, .4, 0, () => starter()),
+  step: many(6, 1.6, .1, r => step(r)), soft: many(6, 1.6, .1, r => step(r, 1)), open: many(2, .8, .2, r => door(r)), shut: many(3, .8, .2, r => door(r, 1)), click: many(3, .5, .025, click), up: many(2, .4, .05, r => sweep(r, 1)), down: many(2, .4, .05, r => sweep(r)), bird: many(5, 2.5, .3, bird), start: many(1, .4, 0, () => starter()), meow: many(4, 1.6, .25, meow), purr: many(2, 1, 1.2, purr),
   shutter: many(0, 1, .1), bov: many(0, 1.5, .2)                // only as recordings: without them sound.js makes its own
 };
 export const LOOPS = { squeal, gravel, road, scrape, passing, waves, day: () => insects(), night: () => insects(1), horn };
 export const take = (name, i) => BANKS[name].f(rand(name.length * 977 + name.charCodeAt(0) * 31 + i * 101), i);
 // everything there is to work out, in the order in which it is wanted
-export const LIST = [...['start', 'click', 'up', 'down', 'pop', 'shut', 'open', 'shift', 'bump', 'crunch', 'step', 'soft', 'whoosh', 'glass', 'splash'].flatMap(k => Array.from({ length: BANKS[k].n }, (_, i) => [k, i])), ...['horn', 'squeal', 'road', 'gravel', 'passing', 'scrape', 'waves', 'night', 'day'].map(k => [k]), ...Array.from({ length: BANKS.bird.n }, (_, i) => ['bird', i])];
+export const LIST = [...['start', 'click', 'up', 'down', 'pop', 'shut', 'open', 'shift', 'bump', 'crunch', 'step', 'soft', 'whoosh', 'glass', 'splash'].flatMap(k => Array.from({ length: BANKS[k].n }, (_, i) => [k, i])), ...['horn', 'squeal', 'road', 'gravel', 'passing', 'scrape', 'waves', 'night', 'day'].map(k => [k]), ...Array.from({ length: BANKS.bird.n }, (_, i) => ['bird', i]), ...['meow', 'purr'].flatMap(k => Array.from({ length: BANKS[k].n }, (_, i) => [k, i]))];

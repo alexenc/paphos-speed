@@ -51,7 +51,8 @@ CREATE TRIGGER IF NOT EXISTS lap_deleted AFTER DELETE ON laps BEGIN DELETE FROM 
     if (r) { run('UPDATE racers SET name=? WHERE no=?', name, r.no); for (const b of boards.values()) for (const l of b) if (l.racer === r.no) l.name = name; return [200, state(id)]; }
     const fresh = randomBytes(16).toString('hex'); run('INSERT INTO racers(id,name,at) VALUES(?,?,?)', fresh, name, Date.now()); return [200, state(fresh), fresh];
   }
-  function begin(id, net) { const r = who(id); if (!r) return [401, { error: 'Join first' }]; if (!allow('line ' + r.no, 200, HOUR) || !allow('line ' + net, 2000, HOUR)) return [429, { error: 'Too many laps' }]; begun.set(r.no, [...(begun.get(r.no) || []), Date.now()].slice(-2)); return [200, { ok: 1 }]; }
+  // a restarted lap crosses the line again after a few seconds, so this may happen far more often than a finished lap
+  function begin(id, net) { const r = who(id); if (!r) return [401, { error: 'Join first' }]; if (!allow('line ' + r.no, 600, HOUR) || !allow('line ' + net, 6000, HOUR)) return [429, { error: 'Too many laps' }]; begun.set(r.no, [...(begun.get(r.no) || []), Date.now()].slice(-2)); return [200, { ok: 1 }]; }
   // Crossing the line ends a lap and begins the next one. The game says both at once, and the short message about the new lap often overtakes the long one with the finished lap.
   // So the lap belongs to whichever of the last two crossings fits its time better. Both are times of the server, so a lap still can't be shorter than what went by here
   const crossed = (no, ms, at) => { const L = (begun.get(no) || []).filter(t => t <= at), t = L.sort((a, b) => Math.abs(at - a - ms) - Math.abs(at - b - ms))[0]; if (t !== undefined) begun.set(no, begun.get(no).filter(q => q > t)); return t; };

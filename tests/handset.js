@@ -18,7 +18,7 @@ await g.tap('#tMenu');ok('news and credits on their own page',await shown('news'
 await g.tap('#start');await g.evaluate(()=>{game.stop();window.go=(n,k)=>{if(k)game.keys[k]=true;for(let i=0;i<n;i++){game.tick(1/60);game.hud(1/60)}if(k)game.keys[k]=false}});
 await g.evaluate(()=>go(30));ok('standing: Get out',await shown('pF')&&!await shown('pE'));ok('no gears, no clutter',!(await Promise.all(['gear','pGear','pC','bCars','bNet','bHero','bTime','bReset','logo'].map(shown))).some(Boolean));
 await g.evaluate(()=>go(120,'KeyW'));ok('driving: no Get out',!await shown('pF')&&!await shown('bBack'));
-const HUD=['bMap','bRetos','bCam','bOpt','tach','stick','pGas','pBrake','pHand','pF','pE','pNos','pRun','pEmo','bBack','goal','lap','streetName'];
+const HUD=['bMap','bRetos','bCam','bOpt','tach','stick','pGas','pBrake','pHand','pF','pE','pNos','pRun','pEmo','bBack','bLap','goal','lap','streetName'];
 const sizes=async t=>{for(const[w,h]of SIZES){await g.setViewportSize({width:w,height:h});await g.waitForTimeout(80);const r=await clash(HUD);ok(`${t} ${w} x ${h}`,!r.length,r.join(', '))}await g.setViewportSize({width:393,height:660})};
 await g.evaluate(()=>{for(const i of['pF','pE','pNos','bBack'])document.getElementById(i).hidden=false});await sizes('all driving buttons at once');
 await g.evaluate(()=>{game.setGuide('Kings Avenue Mall',500,50);go(5)});await sizes('with a guide');await g.evaluate(()=>game.clearGuide());
