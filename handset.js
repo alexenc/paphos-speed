@@ -2,7 +2,7 @@
 // Its looks are in the part "phones" of style.css, all of it under body.phone. Computers and tablets never get here.
 const $ = i => document.getElementById(i);
 
-// G: me(), foot(), inp, near() (is there a car to get into?), act() (what Use would do), press, closeP
+// G: me(), foot(), inp, timed() (is a lap running?), near() (is there a car to get into?), act() (what Use would do), press, closeP
 export function makeHandset(G) {
   document.body.classList.add('phone');
   // the start screen: one row of cars, and what isn't needed to begin moves to the page "Games and news"
@@ -17,7 +17,7 @@ export function makeHandset(G) {
     const me = G.me(), foot = G.foot(), v = me?.s.speed; put($('pE'), !!G.act()); put($('pF'), me ? v < 1.5 : !!foot?.ride || G.near());
     if (!me) { since = 0; stuck = false; label.data = 'Back to your car'; return; }
     const tries = Math.max(G.inp.gas, G.inp.brake) > .5 && v < .8; if (!tries) since = 0; else since ||= now; if (since && now - since > 1.5) stuck = true; else if (v > 4) stuck = false;
-    label.data = 'Back on the road'; put($('bBack'), stuck);
+    label.data = 'Back on the road'; const lap = G.timed(); put($('bBack'), stuck && !lap); if (stuck && lap) put($('bLap'), true);   // on a timed lap the way back is a new lap
   };
   // the start screen: moves the picture so that the car stands in the space between the event and the row of cars
   const stage = cam => {
