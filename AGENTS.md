@@ -59,7 +59,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 | traffic and people | `flow.js` |
 | sounds | `sfx.js`, `sndothers.js`, `limit.js` |
 | the guests who greet you | `cameos.js` |
-| the hidden cats | `cats.js` |
+| the hidden cats | `cats.js`, `catsfriends.js` |
 | the circuit, cars' numbers, tuning parts | `node test/race.mjs` in `server/`: no honest lap may get a flag |
 | usernames and saved games | `node test/accounts.mjs` and `node test/account-game.mjs` in `server/` |
 | recorded laps and their replay | `node test/race.mjs` and `node test/replay.mjs` in `server/` |

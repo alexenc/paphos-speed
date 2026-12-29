@@ -109,7 +109,7 @@ export function engine(rpm, load, boost, skid, speed, on, { kind = 'sti', red = 
 }
 
 // The cars of the other players: the nearest few, each from its own side, duller and quieter with distance.
-// q: id, kind, rpm, load, skid, horn, d (metres from the camera), pan (-1 left to 1 right), away (m/s, for the pitch as it passes)
+// q: id, kind, rpm, load, skid, horn, meow (the horn meows), d (metres from the camera), pan (-1 left to 1 right), away (m/s, for the pitch as it passes)
 const REACH = 170, far = new Map(), near = new Map(), doppler = v => 343 / (343 + clamp(v || 0, -90, 90));
 function farCar(set, rpm) {
   const pan = side(0, o.hull), air = filt('lowpass', 6000, .5, pan), skid = gain(0, air), horn = gain(0, air), src = [], soft = filt('lowpass', 2600, .7, horn); for (const [k, rate, to] of [['squeal', 1, skid], ['horn', .89, soft]]) { const s = ac.createBufferSource(); s.buffer = sample(k); s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(0, Math.random() * s.buffer.duration); src.push(s); }
@@ -120,7 +120,8 @@ export function others(list, max = 5) {
   for (const q of L) {
     const set = setOf(q.kind), dop = doppler(q.away); if (!SETS[set]?.done) { if (!SETS[set]) build(set); continue; } let c = far.get(q.id); if (c && c.set !== set) { c.end(); c = null; } if (!c) far.set(q.id, c = farCar(set, q.rpm * dop)); keep.add(q.id);
     const g = clamp((REACH - q.d) / 50, 0, 1) / (1 + (q.d / 14) ** 1.4); c.load += (clamp(q.load, 0, 1) - c.load) * .2; c.v.play(t, q.rpm * dop, c.load, loud(set, q.rpm, c.load) * (1 + .22 * (q.exh || 0)) * g, .06);
-    c.air.frequency.setTargetAtTime(700 + 7300 / (1 + (q.d / 40) ** 2), t, .1); c.pan.pan?.setTargetAtTime(clamp(q.pan, -1, 1) * .8, t, .08); c.skid.gain.setTargetAtTime(clamp(q.skid, 0, 1) * .5 * g, t, .06); c.horn.gain.setTargetAtTime(q.horn ? .8 * g : 0, t, .02);
+    c.air.frequency.setTargetAtTime(700 + 7300 / (1 + (q.d / 40) ** 2), t, .1); c.pan.pan?.setTargetAtTime(clamp(q.pan, -1, 1) * .8, t, .08); c.skid.gain.setTargetAtTime(clamp(q.skid, 0, 1) * .5 * g, t, .06); c.horn.gain.setTargetAtTime(q.horn && !q.meow ? .8 * g : 0, t, .02);
+    const mew = !!(q.horn && q.meow); if (mew && !c.mew) sfx('meow', .95 * g, { rate: .95, pan: q.pan * .8 }); c.mew = mew;   // the horn from the hidden cats: one meow each time it is pressed
   }
   for (const [id, c] of far) if (!keep.has(id)) { c.end(); far.delete(id); }
 }

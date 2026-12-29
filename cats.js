@@ -35,6 +35,14 @@ const ALL = CATS.length, PAY = 1000, NEAR = W.phone ? 80 : 130, AWAY = NEAR + 60
 export const GIFTS = [[5, 'Meow horn', 'Your horn meows'], [10, 'Roof cat', 'A cat you have found rides on your roof'], [15, 'Paw print vinyl', 'Free at every Petra Tuning'], [ALL, 'The golden cat', 'Aphrodite on your roof, and €50,000']];
 export const count = save => CATS.reduce((n, c) => n + (save.cats?.[c.id] ? 1 : 0), 0);
 
+// Cat number i on the roof of a car, your own or a friend's: on the highest place of the body, found by looking down on it
+export function rideOn(body, i) {
+  const c = CATS[i], o = makeCat({ ...c, prop: null, pose: c.coat === 'gold' ? 'sit' : c.pose === 'stand' || c.pose === 'sit' ? 'lie' : c.pose, seed: 3 }), ray = new THREE.Raycaster(), up = new THREE.Vector3(), down = new THREE.Vector3(); body.updateWorldMatrix(true, true); let y = 0, z = 0;
+  const solid = body.children.filter(q => q.isMesh && q.visible), top = Z => { up.set(0, 3, Z).applyMatrix4(body.matrixWorld); down.set(0, -1, 0).transformDirection(body.matrixWorld); ray.set(up, down); const h = ray.intersectObjects(solid, false)[0]; return h ? 3 - h.distance : 0; };
+  for (let Z = -.2; Z < 1.05; Z += .15) { const h = Math.min(top(Z - .12), top(Z + .12)); if (h > y + .012) { y = h; z = Z; } } o.g.position.set(0, y - .012, z); o.g.scale.setScalar(1.3); o.g.userData.roofcat = true; body.add(o.g);
+  return { o, body, i, id: c.id, drop() { o.g.removeFromParent(); o.drop(); } };
+}
+
 // G, besides what the quests take: pay(euros), own() (your own car with its model)
 export function makeQuests(G) {
   const Q = base(G), { save } = G, $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -52,13 +60,12 @@ export function makeQuests(G) {
   const reach = p => all.find(A => A.o && A.o.g.visible && hyp(p.x - A.x, p.z - A.z) < TOUCH);
   function action(p, foot, inside, room) { const a = Q.action(p, foot, inside, room); if (a) return a; if (foot && !foot.ride && !inside) { const A = reach(foot); if (A) return [has(A.c) ? `Stroke ${A.c.name}` : 'Stroke the cat', () => stroke(A)]; } return a; }
 
-  // the cat on the roof lies on the highest place of the car's own body, found by looking down on it
+  // the cat you have chosen, on your own car
+  const chosen = () => n() >= GIFTS[1][0] ? CATS.findIndex(q => q.id === save.roof && has(q)) : -1;
   function ride() {
-    const own = G.own(), c = n() >= GIFTS[1][0] && CATS.find(q => q.id === save.roof && has(q)), body = c && own?.model?.body || null; if (rider && (rider.body !== body || rider.id !== c.id)) { rider.o.g.removeFromParent(); rider.o.drop(); rider = null; }
-    if (!body || rider) return rider; const o = makeCat({ ...c, prop: null, pose: c.coat === 'gold' ? 'sit' : c.pose === 'stand' || c.pose === 'sit' ? 'lie' : c.pose, seed: 3 }), ray = new THREE.Raycaster(), up = new THREE.Vector3(), down = new THREE.Vector3(); body.updateWorldMatrix(true, true); let y = 0, z = 0;
-    const solid = body.children.filter(q => q.isMesh && q.visible), top = Z => { up.set(0, 3, Z).applyMatrix4(body.matrixWorld); down.set(0, -1, 0).transformDirection(body.matrixWorld); ray.set(up, down); const h = ray.intersectObjects(solid, false)[0]; return h ? 3 - h.distance : 0; };
-    for (let Z = -.2; Z < 1.05; Z += .15) { const h = Math.min(top(Z - .12), top(Z + .12)); if (h > y + .012) { y = h; z = Z; } } o.g.position.set(0, y - .012, z); o.g.scale.setScalar(1.3); body.add(o.g); return rider = { o, body, id: c.id };
+    const i = chosen(), body = i >= 0 && G.own()?.model?.body || null; if (rider && (rider.body !== body || rider.i !== i)) { rider.drop(); rider = null; } return rider ||= body && rideOn(body, i);
   }
+  const sign = () => { const i = chosen(), h = save.horn === 'cat' && n() >= GIFTS[0][0]; return i >= 0 || h ? [i, h ? 1 : 0] : null; };   // what friends are told: which cat, and whether the horn meows
 
   let built = 0;
   function update(dt, me, foot, inside) {
@@ -80,5 +87,5 @@ export function makeQuests(G) {
     L.replaceChildren(...CATS.map((c, i) => { const got = has(c), e = el('div', got ? 'on' : ''), pic = el('i'); pic.style.backgroundPosition = `${i % 5 * 25}% ${Math.floor(i / 5) * 100 / 3}%`; pic.style.backgroundImage = `url(${'./tex/cats.webp'})`; e.append(pic, el('b', '', got ? c.name : 'Not found yet'), el('small', '', c.area), el('span', '', got ? `“${c.says}”` : c.hint));
       if (got && k >= 10) { const on = save.roof === c.id, b = el('button', '', on ? 'On your roof' : 'Put on the roof'); b.type = 'button'; b.setAttribute('aria-pressed', on); b.onclick = () => { save.roof = on ? '' : c.id; G.store(); panel(); }; e.append(b); } return e; }));
   }
-  return Object.create(Q, Object.getOwnPropertyDescriptors({ update, action, catsPanel: panel, get cats() { return { n: n(), of: ALL, all, stroke, get rider() { return rider; } }; } }));
+  return Object.create(Q, Object.getOwnPropertyDescriptors({ update, action, catsPanel: panel, get cats() { return { n: n(), of: ALL, all, stroke, sign, rideOn, get rider() { return rider; } }; } }));
 }
