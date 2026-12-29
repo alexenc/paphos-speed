@@ -150,7 +150,8 @@ export function crash(v, pan = 0) {
   if (!ac || !o.hits) return; v = clamp(v, 0, 1.6); const hard = clamp((v - .3) / .9, 0, 1), rate = 1.14 - .24 * hard; pan *= .7; sfx('bump', .5 + .8 * Math.min(1, v), { rate, pan: pan * .5 }); if (v > .42) sfx('crunch', .5 + 1.1 * hard, { rate, pan }); if (v > .75) sfx('glass', .2 + .5 * hard, { pan, at: rnd(.03, .07) }); duck(.3 + .45 * hard, .05 + .17 * hard);
 }
 export const thump = v => { if (ac && o.hits) { sfx('bump', Math.min(1, v), { rate: .72 }); duck(.4 * v, .1); } }, splash = () => { if (ac && o.hits) { sfx('splash', .8); duck(.5, .3); } };
-export const horn = on => { if (ac && o.hits) level('horn', on ? .68 : 0, 1, ac.currentTime, on ? .008 : .025, o.hits); };
+let meows = false; export const catHorn = v => { meows = v; };                // the horn that the hidden cats give you (cats.js)
+export const horn = on => { if (meows) return on && sfx('meow', .95, { rate: .95 }); if (ac && o.hits) level('horn', on ? .68 : 0, 1, ac.currentTime, on ? .008 : .025, o.hits); };
 // getting in: door, then the key. Getting out: open, then shut
 export function door(into) { if (!ac || !o.hits) return; sfx('open', into ? .3 : .38); sfx('shut', into ? .6 : .5, { at: into ? .24 : .46 }); o.belt = into ? ac.currentTime + .44 : 0; }
 export function foot(run, soft) { if (!ac || !o.hits) return; o.leg = !o.leg; sfx(soft ? 'soft' : 'step', .1 + .14 * clamp(run, 0, 1), { rate: (o.leg ? 1.03 : .97) * (1 + .08 * run), pan: o.leg ? .09 : -.09 }); }

@@ -28,6 +28,7 @@ export function combine(a, b, base = {}) {
       else if (isRec(y)) { if (isRec(x)) record(x, y); }
       else a[k] = Math.max(x || 0, y || 0);
     }
+    else if (k === 'cats' && obj(x) && obj(y)) { for (const i in y) if (y[i]) x[i] = y[i]; }                                          // a cat that was found stays found
     else if (k === 'cash' && x >= 0 && y >= 0 && base.cash >= 0) a.cash = Math.max(0, y + x - base.cash);
     else if (obj(x) && obj(y)) { const o = obj(base[k]) ? base[k] : {}; for (const i of new Set([...Object.keys(x), ...Object.keys(y)])) if (same(x[i], o[i])) { if (i in y) x[i] = y[i]; else delete x[i]; } }
     else if (same(x, base[k])) a[k] = y;

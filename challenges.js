@@ -2,9 +2,9 @@
 // A new challenge needs a line in KIND and a picture of 400 x 225, tex/ch-<id>.webp.
 import { arrive } from './motion.js';
 const $ = i => document.getElementById(i), el = (t, x, c) => { const e = document.createElement(t); if (x !== undefined) e.textContent = x; if (c) e.className = c; return e; };
-const KINDS = [['all', 'All'], ['race', 'Races'], ['time', 'Time trials'], ['job', 'Deliveries'], ['trap', 'Speed traps'], ['paint', 'Paintball']];
-const KIND = { coffee: 'job', energy: 'job', bakery: 'job', konia: 'race', pelican: 'race', beerus: 'race', achna: 'race', a6: 'trap', stadium: 'trap', paintball: 'paint', event: 'race' };   // the rest are time trials
-const kindOf = id => KIND[id] || 'time', nameOf = k => ({ race: 'Race', time: 'Time trial', job: 'Delivery', trap: 'Speed trap', paint: 'Paintball' })[k];
+const KINDS = [['all', 'All'], ['race', 'Races'], ['time', 'Time trials'], ['job', 'Deliveries'], ['trap', 'Speed traps'], ['paint', 'Paintball'], ['find', 'To find']];
+const KIND = { coffee: 'job', energy: 'job', bakery: 'job', konia: 'race', pelican: 'race', beerus: 'race', achna: 'race', a6: 'trap', stadium: 'trap', paintball: 'paint', event: 'race', cats: 'find' };   // the rest are time trials
+const kindOf = id => KIND[id] || 'time', nameOf = k => ({ race: 'Race', time: 'Time trial', job: 'Delivery', trap: 'Speed trap', paint: 'Paintball', find: 'To find' })[k];
 let shown = 'all';
 
 // { id, n: name, d: what to do, km, t: [gold, silver, bronze] as text, s: more facts, best: your result, badge: gold | silver | bronze | won, b: text of the button, f: what it does }

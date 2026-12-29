@@ -160,6 +160,9 @@ const vinyls = new Map(), PATTERN = `
       vec2 g=vec2(z,mix(p.y,p.x,up*(1.-sd)))/.105;float s=(sin(g.x*3.14159)*sin(g.y*3.14159));float a=ab(s*.2);float fade=step(hs(floor(g.x)*3.1+floor(g.y)*7.7),smoothstep(-.4,1.5,z));return vec4(c,a*fade*max(sd*step(p.y,.95),up*(1.-sd)*step(1.,p.y)));
     #elif VINYL==7
       float r=p.y*17.,i=floor(r),l=.9+1.6*hs(i+3.),s=-1.5+1.6*hs(i*1.7);float a=ln(fract(r)-.5,.3)*ab(z-s)*ab(s+l+.6-z);a*=step(.32,hs(i*5.3+1.));return vec4(c,sd*a*step(p.y,.98));
+    #elif VINYL==9
+      vec2 g=vec2(z,mix(p.y,p.x+.12,up*(1.-sd)))/.27;g.y+=.5*step(1.,mod(floor(g.x),2.));vec2 i=floor(g),f=fract(g)-.5;float r=(hs(i.x*3.1+i.y*7.7)-.5)*1.1-1.57,s=.85+.3*hs(i.x+i.y*5.3);f=mat2(cos(r),-sin(r),sin(r),cos(r))*f/s;float q=abs(f.x);
+      float d=min(length((f+vec2(0.,.1))*vec2(1.,1.25))-.15,min(length((vec2(q,f.y)-vec2(.065,.16))*vec2(1.25,1.))-.062,length((vec2(q,f.y)-vec2(.175,.06))*vec2(1.2,1.))-.055));return vec4(c,ab(-d)*max(sd,up*(1.-sd))*step(.3,p.y)*step(.18,hs(i.x*5.7+i.y*2.3)));
     #else
       float t=clamp((p.y-.2)/.75,0.,1.);vec3 sky=mix(vec3(.93,.19,.05),vec3(.32,.03,.3),smoothstep(.35,1.,t));sky=mix(vec3(1.,.5,.08),sky,smoothstep(.12,.55,t));float sun=ab(.2-length(vec2(z-.1,(p.y-.52))));sky=mix(sky,vec3(1.,.82,.3),sun*(1.-step(p.y,.52)*step(.5,fract(p.y*22.))));float wv=ab(.36+.022*sin(z*8.)+.012*sin(z*19.)-p.y);sky=mix(sky,vec3(.015,.09,.19),wv);return vec4(sky,sd*ab(.88-.05*z-p.y));
     #endif
