@@ -6,9 +6,11 @@ import { buildEntrance, ARCH } from './entrance.js';
 import { NAME, WIDTH, SECTORS, LANES, ACCESS } from './achna.js';
 import { C, HALF, OUT, trace, locate, near } from './track.js';
 import { recorder } from './telemetry.js';
+import { newState } from './physics.js';
 import { compact } from './cells.js';
 
-const TRACE = 20, TRAIL = .2;                                              // TRACE: metres between two noted times of a lap. TRAIL: seconds between two noted places, for the event (event.js)
+const RUNUP = 140, BEND = 45, TRACE = 20, TRAIL = .2;                      // RUNUP: metres before the line where a restarted lap begins, on the straight before the last bend. BEND: about the radius of that bend
+// TRACE: metres between two noted times of a lap. TRAIL: seconds between two noted places, for the event (event.js)
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lapTime = t => { const k = Math.round(t * 1000); return `${Math.floor(k / 60000)}:${String(Math.floor(k / 1000) % 60).padStart(2, '0')}.${String(k % 1000).padStart(3, '0')}`; };
 const sec = t => t.toFixed(3), gap = d => `${d < 0 ? '−' : '+'}${Math.abs(d).toFixed(3)}`;
@@ -93,12 +95,12 @@ export function makeCircuit(G) {
   const rec = G.save.circuit ||= {}; rec.own ||= {}; rec.pals ||= {}; rec.sec ||= [0, 0, 0]; rec.laps ||= 0;   // own: your best lap with each car; pals: the best lap of each friend you have driven with; sec: your best sectors
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }, valid = t => typeof t === 'number' && isFinite(t) && t > 20 && t < 1800;
   const panel = el('div'), head = el('header'), lapN = el('b'), flag = el('span'), clock = el('strong'), delta = el('em'), cells = [1, 2, 3].map(i => { const d = el('div'), b = el('b', '', '–'); d.append(el('small', '', `S${i}`), b); d.val = b; return d; }), row = el('div', 'secs'), facts = el('dl'), board = el('ol'); panel.id = 'lap'; panel.hidden = true; head.append(lapN, flag); row.append(...cells); const fact = n => { const d = el('dd', '', '–'); facts.append(el('dt', '', n), d); return d; }, fLast = fact('Last'), fBest = fact('Your best'), fRec = fact('Record'), fEv = fact('Event'); panel.append(head, clock, delta, row, facts, board); document.getElementById('toast').before(panel);
-  let L = null, prev = [], pi, px, pz, lastLap = null, show = 0, uiT = 0, pals = 0, marks = [], drawn = '', n = 0, back = null, freeze = 0, seen = new Map();
+  let L = null, lost = false, prev = [], pi, px, pz, lastLap = null, show = 0, uiT = 0, pals = 0, marks = [], drawn = '', n = 0, back = null, freeze = 0, seen = new Map(), armed = false;     // armed: restarted, and the line isn't crossed yet
 
   // everybody's best lap, fastest first: your own with each car, and one for each friend
   const entries = () => [...Object.entries(rec.own).map(([k, r]) => ({ me: true, n: 'You', k, t: r.t, s: r.s })), ...Object.entries(rec.pals).map(([n, r]) => ({ n, k: r.k, t: r.t, s: r.s }))].sort((a, b) => a.t - b.t);
   const best = () => entries()[0], mine = () => entries().find(e => e.me), topSec = i => Math.min(...[rec.sec[i], ...Object.values(rec.pals).map(r => r.s[i])].filter(v => v > 0));
-  const start = t => { n++; L = { n, t, i: 0, split: [], from: 0, dirty: false, tr: [0], way: [], rec: recorder() }; marks = []; G.started?.(); };
+  const start = t => { n++; armed = false; L = { n, t, i: 0, split: [], from: 0, dirty: false, tr: [0], way: [], rec: recorder() }; marks = []; G.started?.(); };
   const off = () => { L = null; n = 0; marks = []; lastLap = null; };
   function split(i, t) {                                                    // violet: faster than anybody; green: your own best; yellow: slower
     const v = t - L.from; L.from = t; L.split[i] = v; const top = topSec(i), own = rec.sec[i]; marks[i] = L.dirty ? 'bad' : !(v > top) ? 'top' : !own || v < own ? 'own' : 'slow'; if (!L.dirty && (!own || v < own)) rec.sec[i] = v; G.beep(marks[i] === 'top' ? 1240 : 940, .1);
@@ -124,9 +126,9 @@ export function makeCircuit(G) {
     const E = entries(), key = JSON.stringify(E.map(e => [e.n, e.k, e.t])) + pals + G.me()?.kind; if (key === drawn) return; drawn = key; const T = E.slice(0, 5), k = E.findIndex(e => e.me && e.k === G.me()?.kind); if (k > 4) T[4] = E[k]; board.replaceChildren(...T.map(e => { const li = el('li', `${e.me ? 'me' : ''}${e === E[0] ? ' first' : ''}`); li.append(el('i', '', E.indexOf(e) + 1), el('b', '', e.n), el('span', '', G.names(e.k)), el('u', '', lapTime(e.t))); return li; })); board.hidden = !T.length;
   }
   function update(dt) {
-    uiT -= dt; if (freeze > 0) freeze -= dt; if (uiT <= 0) hearFriends(); const c = G.me(), s = c?.s, here = s && near(s.x, s.z); if (!here) { if (L) off(); pi = undefined; prev = []; panel.hidden = true; if (uiT <= 0) uiT = .25; return; }
+    uiT -= dt; if (freeze > 0) freeze -= dt; if (uiT <= 0) hearFriends(); const c = G.me(), s = c?.s, here = s && near(s.x, s.z); if (!here) { if (L) off(); armed = false; pi = undefined; prev = []; panel.hidden = true; if (uiT <= 0) uiT = .25; return; }
     const jump = px !== undefined && hyp(s.x - px, s.z - pz) > 12 + s.speed * dt * 2; if (jump || L && L.kind !== c.kind) { if (L) off(); prev = []; pi = undefined; } px = s.x; pz = s.z; const q = locate(s.x, s.z, pi); pi = q.i; if (L) L.t += dt;
-    if (L && q.d > OUT && !L.dirty) { L.dirty = true; G.beep(220, .25); G.strayed?.(); } if (q.d < HALF) back = q.i;
+    if (L && q.d > OUT && !L.dirty) { L.dirty = true; G.beep(220, .25); G.strayed?.(); } if (q.d < HALF) back = q.i; lost = q.d > OUT;
     // the exact moment of a crossing lies between two pictures
     C.gates.forEach((g, i) => { const d = (s.x - g.x) * g.tx + (s.z - g.z) * g.tz, o = Math.abs((s.z - g.z) * g.tx - (s.x - g.x) * g.tz), a = prev[i]; prev[i] = o < HALF + 14 && Math.abs(d) < 40 ? d : undefined; if (a === undefined || prev[i] === undefined || Math.sign(a) === Math.sign(d) && d !== 0) return; const late = dt * d / (d - a || 1);
       if (a < 0 && d >= 0) { if (i === 0) { if (L && L.i === 2) finish(L.t - late); start(late); L.kind = c.kind; } else if (L && L.i === i - 1) { split(i - 1, L.t - late); L.i = i; } } else if (i === 0 && a >= 0 && d < 0 && L) off(); });
@@ -143,8 +145,11 @@ export function makeCircuit(G) {
     line: () => place(-Math.round(6 / C.step)),                                 // standing right at the start and finish line
     box: i => place(-Math.round((10.6 + i * 8) / C.step), i % 2 ? 2.6 : -2.6),   // the painted boxes of the starting grid, 0 is pole position
     reset() { const s = G.me()?.s; if (!s || back === null || !near(s.x, s.z) || locate(s.x, s.z).d > 45) return null; if (L && !L.dirty) { L.dirty = true; G.strayed?.(); } px = undefined; return place(back); },
+    // a lap that was given up begins again before the last bend, already rolling. The speed is what a car can hold in that bend and no more, so the line is crossed with a speed that was driven, never with one that was given: no restarted lap has an edge over a flying one
+    get timed() { return !!L || armed; }, get lost() { return !!L?.dirty || armed && lost; },
+    relaunch(s, c) { L = null; n = 0; marks = []; prev = []; pi = px = undefined; freeze = 0; armed = true; lost = false; const [x, z, th] = place(-Math.round(RUNUP / C.step)), v = Math.min(40, Math.sqrt(c.mu * (c.lat || 1) * 9.81 * BEND)), rpm = g => v / c.R * 9.549 * c.gears[g] * c.fin; let g = 0; while (g < c.gears.length - 1 && rpm(g) > c.red * .8) g++; return { ...newState(s.kind, x, z, th), wx: -Math.sin(th) * v, wz: -Math.cos(th) * v, vx: v, speed: v, gear: g, rpm: rpm(g), boost: c.turbo ? .7 : 0, nos: 1, nosOn: 0 }; },
     pack() { const m = mine(); return m ? [m.t, ...m.s, m.k, L ? L.n : 0] : null; },
-    rows: () => { const m = mine(), r = best(); return [[NAME, `A closed circuit with ${SECTORS.length + 1} timed sectors. The clock starts when you cross the line. Leave the track with all four wheels and the lap does not count. Friends in your game share the scoreboard.`, `${m ? `Your best ${lapTime(m.t)} with the ${G.names(m.k)}` : 'No lap yet'}${r && !r.me ? `. Record ${lapTime(r.t)} by ${r.n}` : ''}`, C.len]]; },
+    rows: () => { const m = mine(), r = best(); return [[NAME, `A closed circuit with ${SECTORS.length + 1} timed sectors. The clock starts when you cross the line. Leave the track with all four wheels and the lap does not count: Restart lap puts you back before the line, already rolling. Friends in your game share the scoreboard.`, `${m ? `Your best ${lapTime(m.t)} with the ${G.names(m.k)}` : 'No lap yet'}${r && !r.me ? `. Record ${lapTime(r.t)} by ${r.n}` : ''}`, C.len]]; },
   };
 }
 // the race as a list of gates, for main.js: LAPS rounds with GATES gates each, the last one being the line
