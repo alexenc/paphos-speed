@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS racers(no INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT 
 CREATE UNIQUE INDEX IF NOT EXISTS one_name ON racers(lower(name));
 CREATE TABLE IF NOT EXISTS laps(id INTEGER PRIMARY KEY AUTOINCREMENT, event INTEGER, racer INTEGER, ms INTEGER, car TEXT, parts TEXT, at INTEGER, flags TEXT, sum TEXT, gone INTEGER DEFAULT 0, fine INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS lap_event ON laps(event, racer, ms); CREATE INDEX IF NOT EXISTS lap_sum ON laps(event, sum);
+CREATE TABLE IF NOT EXISTS touge(id INTEGER PRIMARY KEY AUTOINCREMENT, road TEXT, racer INTEGER, day TEXT, at INTEGER, ms INTEGER, way BLOB);
+CREATE INDEX IF NOT EXISTS touge_day ON touge(road, racer, day); CREATE INDEX IF NOT EXISTS touge_ms ON touge(road, ms);
 CREATE TABLE IF NOT EXISTS traces(lap INTEGER PRIMARY KEY, whole INTEGER, data BLOB);
 CREATE TRIGGER IF NOT EXISTS lap_deleted AFTER DELETE ON laps BEGIN DELETE FROM traces WHERE lap=old.id; END;`);
   db.function('low', { deterministic: true }, s => String(s).toLowerCase());        // lower() of SQLite knows no Greek
@@ -67,7 +69,7 @@ CREATE TRIGGER IF NOT EXISTS lap_deleted AFTER DELETE ON laps BEGIN DELETE FROM 
     }
     return [200, { ms: l.ms, better, total: board(e).length, me: mine(e, r) }];
   }
-  const forget = id => { const r = who(id); if (!r) return 0; begun.delete(r.no); run('DELETE FROM laps WHERE racer=?', r.no); run('DELETE FROM racers WHERE no=?', r.no); boards = new Map(); return 1; };
+  const forget = id => { const r = who(id); if (!r) return 0; begun.delete(r.no); run('DELETE FROM laps WHERE racer=?', r.no); run('DELETE FROM touge WHERE racer=?', r.no); run('DELETE FROM racers WHERE no=?', r.no); boards = new Map(); return 1; };
 
   // ---------- replays, for /admin only
   const has = id => { const t = one('SELECT whole FROM traces WHERE lap=?', id); return t ? 1 + t.whole : 0; };      // 0: no replay, 1: only the path, 2: everything
@@ -107,12 +109,12 @@ CREATE TRIGGER IF NOT EXISTS lap_deleted AFTER DELETE ON laps BEGIN DELETE FROM 
     return [200, { ok: 1 }];
   }
   // players without a lap are forgotten after a month
-  const tidy = () => run('DELETE FROM racers WHERE at<? AND blocked=0 AND no NOT IN (SELECT racer FROM laps)', Date.now() - 30 * DAY);
+  const tidy = () => run('DELETE FROM racers WHERE at<? AND blocked=0 AND no NOT IN (SELECT racer FROM laps) AND no NOT IN (SELECT racer FROM touge)', Date.now() - 30 * DAY);
   // if the traces ever take too much room, those of the slowest laps go first. The laps themselves stay
   const slim = () => { while (one('SELECT coalesce(sum(length(data)),0) n FROM traces').n > ROOM) if (!run('DELETE FROM traces WHERE lap IN (SELECT t.lap FROM traces t LEFT JOIN laps l ON l.id=t.lap ORDER BY l.ms DESC LIMIT 200)').changes) return; };
   // a copy of the laps once a day, on the same disk, as the statistics have in backup.db. An empty file never takes the place of a copy with laps
-  const copy = path.join(dir, 'race-backup.db'), backup = () => { if (!one('SELECT id FROM laps LIMIT 1') || fs.existsSync(copy) && Date.now() - fs.statSync(copy).mtimeMs < DAY) return; fs.rmSync(copy + '.new', { force: true }); db.exec(`VACUUM INTO '${(copy + '.new').replaceAll("'", "''")}'`); fs.renameSync(copy + '.new', copy); }, daily = () => { for (const f of [tidy, slim, backup]) try { f(); } catch (e) { console.log('race: daily work failed:', e.message); } };
+  const copy = path.join(dir, 'race-backup.db'), backup = () => { if (!one('SELECT id FROM laps LIMIT 1') && !one('SELECT id FROM touge LIMIT 1') || fs.existsSync(copy) && Date.now() - fs.statSync(copy).mtimeMs < DAY) return; fs.rmSync(copy + '.new', { force: true }); db.exec(`VACUUM INTO '${(copy + '.new').replaceAll("'", "''")}'`); fs.renameSync(copy + '.new', copy); }, daily = () => { for (const f of [tidy, slim, backup]) try { f(); } catch (e) { console.log('race: daily work failed:', e.message); } };
   daily(); setInterval(daily, HOUR).unref();
   const knows = id => !!who(id);
-  return { state, look, knows, join, begin, lap, trace, forget, admin, change, close: () => db.close() };
+  return { db, person: who, allow, state, look, knows, join, begin, lap, trace, forget, admin, change, close: () => db.close() };
 }

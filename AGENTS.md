@@ -69,6 +69,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 | the start screen and the buttons on phones | `handset.js` |
 | loading screen, pause menu | `menu.js`, `hero.js` |
 | how menus open, close and highlight | `motion.js` |
+| the touge event at `/touge` | `touge.js`, once more with `phone`, and `node test/touge.mjs` in `server/` |
 
 - Run the scripts that open several players one at a time. Together they run out of memory and report shader errors that aren't real.
 - Without a graphics card everything is slow, and frame rates mean nothing. Measure frame rates on a real card, at least 25 seconds after pressing Drive: until then shaders are still being compiled.
@@ -99,6 +100,9 @@ Units are metres. x points east, z points south, y up. The front of a car points
 | `handset.js` | phones only: the simpler start screen, buttons that show only while they do something; its looks are in the part "phones" at the end of `style.css`, under `body.phone` |
 | `motion.js` | the motion of the menus, with the part "motion" of `style.css` |
 | `event.js`, `track.js` | the event for the fastest lap: its board and sending laps; the line of the circuit, shared with the server |
+| `touge.html`, `touge.js`, `touge.css` | the touge event, a page of its own at `/touge` without the map of Paphos: loading, driving, practice, the three official runs a day |
+| `tougeroad.js`, `touge-platres.json` | its road and the hill as plain numbers, shared with the server. `art/touge_tracks.py` makes the JSON |
+| `tougemat.js`, `tougeland.js`, `tougetown.js`, `tougerain.js` | its surfaces, the road with forest and rails, the village, rain and headlights in the mist |
 | `account.js` | usernames: the panel, sending the saved game to the server and putting two versions together |
 | `telemetry.js`, `replay.js` | the full trace of a lap, shared with the server, and playing one in the game: `/?replay=<number>`, for the owner only |
 | `news.js` | what is new on the start screen |
@@ -158,6 +162,12 @@ Units are metres. x points east, z points south, y up. The front of a car points
 - Whatever the player's own game does at the line, the message about the new lap can arrive before the finished one. `crossed()` in `server/stats/race.js` sorts that out.
 - While a recorded lap is shown (`WATCH` in `main.js`) `tick()` runs `tickLap()` instead, and nothing is saved.
 - Nothing the game sends is trusted, and the repository is public: a check must not depend on something hidden in the page.
+
+**The touge event**
+- On its page `./world.js` means `tougeroad.js`: by the import map in `touge.html`, and by the plugin `hill` in `server/build.mjs`. What `physics.js`, `drift.js` or another file used there takes from `world.js` must be in `tougeroad.js` too, or the page doesn't start.
+- The server checks each run with `tougeroad.js` (`check()` in `server/stats/touge.js`). A change to the road, to `room()` or to the car's grip can make honest runs fail there: run `node test/touge.mjs`.
+- Everybody drives the same standard car. Nothing from the saved game of Paphos may reach it.
+- Its pines (`bp1` to `bp3` in `trees.js`) are not in `SPEC`, or the main game would paint them as well while it loads.
 
 **Saved games**
 - With a username the saved game (`save` in `main.js`) also goes to the server. Two devices can change it at once: `combine()` in `account.js` puts them together. A new record (best time, highest speed) needs a rule there, a setting that belongs to the device goes into `LOCAL`; for everything else the latest change counts.
