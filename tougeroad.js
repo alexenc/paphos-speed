@@ -19,7 +19,7 @@ export function lay(d) {                                                   // fr
   N = Math.floor(S.at(-1)) + 1; [X, Z, Y, TX, TZ] = Array.from({ length: 5 }, () => new Float64Array(N)); for (let i = 0, k = 0; i < N; i++) { while (k < S.length - 2 && S[k + 1] < i) k++; const t = clamp((i - S[k]) / (S[k + 1] - S[k]), 0, 1); X[i] = xs[k] + (xs[k + 1] - xs[k]) * t; Z[i] = zs[k] + (zs[k + 1] - zs[k]) * t; Y[i] = ys[k] + (ys[k + 1] - ys[k]) * t; }
   for (let i = 0; i < N; i++) { const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), l = Math.hypot(X[b] - X[a], Z[b] - Z[a]); TX[i] = (X[b] - X[a]) / l; TZ[i] = (Z[b] - Z[a]) / l; }
   grid = new Map(); for (let i = 0; i < N; i++) { const k = Math.floor(X[i] / CELL) * 4096 + Math.floor(Z[i] / CELL); let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(i); }
-  vill = d.village.map(i => five[i]); Object.assign(road, { len: N - 1, finish: N - 1 - 70, village: vill, hair: d.hair.map(i => five[i]), sea: d.sea }); road.splits = [vill[0], vill[1]]; W.x0 = d.x0; W.z0 = d.z0; return road;
+  vill = d.village.map(i => five[i]); Object.assign(road, { len: N - 1, start: five[d.lead || 0] + 24, finish: five[n - 1 - (d.tail || 0)] - 70, village: vill, hair: d.hair.map(i => five[i]), sea: d.sea }); road.splits = [vill[0], vill[1]]; W.x0 = d.x0; W.z0 = d.z0; return road;
 }
 // the nearest place on the road: s, d and the height of its middle; far: how many metres to look
 export function near(x, z, far = 40) {

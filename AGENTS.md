@@ -103,6 +103,9 @@ Units are metres. x points east, z points south, y up. The front of a car points
 | `touge.html`, `touge.js`, `touge.css` | the touge event, a page of its own at `/touge` without the map of Paphos: loading, driving, practice, the three official runs a day |
 | `tougeroad.js`, `touge-platres.json` | its road and the hill as plain numbers, shared with the server. `art/touge_tracks.py` makes the JSON |
 | `tougemat.js`, `tougeland.js`, `tougetown.js`, `tougerain.js` | its surfaces, the road with forest and rails, the village, rain and headlights in the mist |
+| `tougecar.js` | the one car of that event: grip, and `wild`, which lets the slide of the handbrake go on under gas. No other car has it |
+| `tougecrowd.js`, `slim.js` | the people beside the road, their movements, flares and noise; a lighter body for people further away, also for `cells.js` |
+| `tougewreck.js`, `tougefog.js`, `tougeglass.js` | the crashed car in the second hairpin, the fog between the pines, rain and wipers on the windscreen |
 | `account.js` | usernames: the panel, sending the saved game to the server and putting two versions together |
 | `telemetry.js`, `replay.js` | the full trace of a lap, shared with the server, and playing one in the game: `/?replay=<number>`, for the owner only |
 | `news.js` | what is new on the start screen |
@@ -167,6 +170,10 @@ Units are metres. x points east, z points south, y up. The front of a car points
 - On its page `./world.js` means `tougeroad.js`: by the import map in `touge.html`, and by the plugin `hill` in `server/build.mjs`. What `physics.js`, `drift.js` or another file used there takes from `world.js` must be in `tougeroad.js` too, or the page doesn't start.
 - The server checks each run with `tougeroad.js` (`check()` in `server/stats/touge.js`). A change to the road, to `room()` or to the car's grip can make honest runs fail there: run `node test/touge.mjs`.
 - Everybody drives the same standard car. Nothing from the saved game of Paphos may reach it.
+- Nobody of the crowd may stand where the car can be when it arrives: `safe` in `tougecrowd.js` has to stay outside of `room()`. `tests/touge.js` checks it.
+- The road goes on past the start and the finish (`lead` and `tail` in the JSON), so `road.start` isn't near 0. Use `road.start` and `road.finish`, not `0` and `road.len`.
+- Fog and the drops on the glass are drawn with the smoke (`air.also` in `smoke.js`), after everything else. There a shader gets the finished picture (`pic`) and its depth (`dep`); with the light settings and on phones both are missing, so it needs a way without them (`deep`).
+- Pines, stones, signs and people keep away from the crashed car through `spot().round`. Build it before the forest asks.
 - Its pines (`bp1` to `bp3` in `trees.js`) are not in `SPEC`, or the main game would paint them as well while it loads.
 
 **Saved games**

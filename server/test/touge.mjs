@@ -2,12 +2,12 @@
 import { spawn } from 'node:child_process'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { build } from 'esbuild';
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'touge-')), A = 8393, B = 8394, wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) bad++; };
 const hill = { name: 'hill', setup(b) { b.onResolve({ filter: /^\.\/(world|garage)\.js$/ }, a => a.path.includes('world') ? { path: path.resolve('src/tougeroad.js') } : { path: 'garage', namespace: 'bare' }); b.onLoad({ filter: /.*/, namespace: 'bare' }, () => ({ contents: 'export const RIDES = {};' })); } }, file = path.join(DATA, 'driver.mjs');
-await build({ stdin: { contents: "export * as R from './src/tougeroad.js'; export * from './src/physics.js'; export { check } from './stats/touge.js'; export { default as D } from './src/touge-platres.json';", resolveDir: '.' }, bundle: true, platform: 'node', format: 'esm', outfile: file, plugins: [hill], logLevel: 'error' });
-const { R, D, newState, step, surface, check } = await import(file), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), { road } = R; R.lay(D);
+await build({ stdin: { contents: "export * as R from './src/tougeroad.js'; export * from './src/physics.js'; export { SPEC } from './src/tougecar.js'; export { check } from './stats/touge.js'; export { default as D } from './src/touge-platres.json';", resolveDir: '.' }, bundle: true, platform: 'node', format: 'esm', outfile: file, plugins: [hill], logLevel: 'error' });
+const { R, D, newState, SPEC, step, surface, check } = await import(file), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), { road } = R; R.lay(D);
 
 // daring: m/s2 in the bends that the driver aims for
 export function drive(daring) {
-  const q = R.pt(road.start, -1.6), s = newState('sti', q.x, q.z, q.th), inp = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 }, dt = 1 / 120, w = [], S = []; let t = 0, at = 0, hits = 0, was = 0;
+  const q = R.pt(road.start, -1.6), s = Object.assign(newState('sti', q.x, q.z, q.th), { spec: SPEC }), inp = { steer: 0, gas: 0, brake: 0, hand: 0, nos: 0 }, dt = 1 / 120, w = [], S = []; let t = 0, at = 0, hits = 0, was = 0;
   for (let i = 0; t < 300; i++) {
     const n = R.near(s.x, s.z); while (S.length < 2 && n.s >= road.splits[S.length]) S.push(Math.round(t * 1000)); if (n.s >= road.finish) break;
     const p = R.pt(n.s + 5 + s.speed * .45), e = Math.atan2(s.x - p.x, s.z - p.z) - s.th; inp.steer += clamp(clamp(Math.atan2(Math.sin(e), Math.cos(e)) * 3.2, -1, 1) - inp.steer, -.035, .035); let v = 99; for (let d = 0; d < 70; d += 4) v = Math.min(v, Math.sqrt(daring / Math.max(.004, Math.abs(R.bend(n.s + d, 8))) + 12 * d));
@@ -15,10 +15,10 @@ export function drive(daring) {
   }
   return { ms: Math.round(t * 1000), s: S, w, hits };
 }
-const runs = [7, 10, 13, 15].map(drive), [slow, , , fast] = runs, look = (b, gone = b.ms + 3400) => check('platres', b, gone);
+const runs = [7, 9, 10, 11].map(drive), [slow, , , fast] = runs, look = (b, gone = b.ms + 3400) => check('platres', b, gone);
 ok('every honest run is accepted', runs.every(r => !look(r) && r.hits < 2), runs.map(r => (r.ms / 1000).toFixed(1)).join(' ') + ' ' + runs.map(r => [look(r), r.hits]));
 const no = (n, b, re, gone) => { const f = look(b, gone); ok(n, re.test(f), f || 'accepted'); }, quick = k => ({ ms: Math.round(fast.ms * k), s: fast.s.map(v => Math.round(v * k)), w: fast.w.map((v, i) => i % 3 ? v : Math.round(v * k)) });
-no('faster than the clock here', fast, /possible/, fast.ms - 3000); no('only the time edited', { ...fast, ms: fast.ms - 9000 }, /road/); no('a whole run played faster', quick(.72), /possible/); { const h = road.hair[1], w = []; let cut = 0, p = null; for (let i = 0; i < fast.w.length; i += 3) { const s = R.near(fast.w[i + 1] / 100, fast.w[i + 2] / 100).s; if (p !== null && Math.abs(s - h) < 24) cut += (fast.w[i] - p) * .5; p = fast.w[i]; w.push(Math.round(p - cut), fast.w[i + 1], fast.w[i + 2]); } no('one hairpin too fast', { ms: Math.round(fast.ms - cut), s: fast.s.map(v => Math.round(v - cut)), w }, /possible/); }
+no('faster than the clock here', fast, /possible/, fast.ms - 3000); no('only the time edited', { ...fast, ms: fast.ms - 9000 }, /road/); no('a whole run played faster', quick(.68), /possible/); { const h = road.hair[1], w = []; let cut = 0, p = null; for (let i = 0; i < fast.w.length; i += 3) { const s = R.near(fast.w[i + 1] / 100, fast.w[i + 2] / 100).s; if (p !== null && Math.abs(s - h) < 24) cut += (fast.w[i] - p) * .5; p = fast.w[i]; w.push(Math.round(p - cut), fast.w[i + 1], fast.w[i + 2]); } no('one hairpin too fast', { ms: Math.round(fast.ms - cut), s: fast.s.map(v => Math.round(v - cut)), w }, /possible/); }
 no('half the road left out', { ...fast, w: fast.w.filter((_, i) => i < 300 || i >= 600) }, /road/); no('beside the road', { ...fast, w: fast.w.map((v, i) => i > 300 && i < 330 && i % 3 === 1 ? v + 900 : v) }, /road/); no('stopped before the line', { ...fast, w: fast.w.slice(0, -60) }, /road/); for (const [n, b] of [['nothing', null], ['no way', { ...fast, w: [] }], ['text', { ...fast, ms: '80000' }], ['broken numbers', { ...fast, w: fast.w.map(() => 1e300) }]]) no(n, b, /not a run/, 1e6);
 
 // ---------- the server

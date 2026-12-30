@@ -282,3 +282,5 @@ export function statue(seed, pose = 'sit') {
   for (let i = 0; i < P.count; i++) { a.set(0, 0, 0); b.set(0, 0, 0); for (let j = 0; j < 3; j++) { const w = SW.getComponent(i, j); if (!w) continue; const m = K[SI.getComponent(i, j)]; a.addScaledVector(v.fromBufferAttribute(P, i).applyMatrix4(m), w); b.addScaledVector(v.fromBufferAttribute(N, i).transformDirection(m), w); } P.setXYZ(i, a.x, a.y, a.z); b.normalize(); N.setXYZ(i, b.x, b.y, b.z); }
   g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); return g;
 }
+// for a crowd that moves on the graphics card (tougecrowd.js): the plain body with its weights, its joints, and which joint hangs on which
+export const crowdBody = (seed, fine = false) => ({ ...get(seed, fine), PARENT });

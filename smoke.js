@@ -32,7 +32,7 @@ function billows() {
 // sun and sky: the lights of the scene, so that the smoke is lit like everything else, by day, at sunset and at night
 export function init(scene, sun, sky, phone) {
   sunL = sun; skyL = sky; part = phone ? .5 : 1; const n = phone ? 130 : 420;
-  U = { bil: { value: billows() }, dep: { value: null }, view: { value: new THREE.Vector4(1, 1, .1, 1000) }, deep: { value: 0 }, sc: { value: new THREE.Color() }, ac: { value: new THREE.Color() }, time: { value: 0 } };
+  U = { bil: { value: billows() }, dep: { value: null }, view: { value: new THREE.Vector4(1, 1, .1, 1000) }, deep: { value: 0 }, pic: { value: null }, sc: { value: new THREE.Color() }, ac: { value: new THREE.Color() }, time: { value: 0 } };
   geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.instanceCount = 0;
   // p: place and radius, c: colour and how much it hides, e: age 0 to 1, its own number 0 to 1, height of the ground under it
   A = {}; for (const k of ['p', 'c', 'e']) { const a = A[k] = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, a); }
@@ -84,14 +84,14 @@ export function update(dt, cam) {
 export const stats = () => ({ puffs: pool.filter(p => p.l > 0).length, drawn });
 
 // how bright something small in the air is now, and what a material needs to be drawn in the same picture as the smoke: stones off the road (drift.js) stay sharp there, the blur of the road would wipe them out
-export const light = new THREE.Color(), shared = () => ({ dep: U.dep, view: U.view, deep: U.deep });
+export const light = new THREE.Color(), shared = () => ({ dep: U.dep, view: U.view, deep: U.deep, pic: U.pic, bil: U.bil });
 // For post.js: hide() keeps it out of the scene's own picture, draw() returns its picture (colour already times alpha), or null when there is no smoke
 export const air = {
   also: [], hide(on) { if (mesh) mesh.visible = !on && drawn > 0; for (const m of air.also) m.visible = !on && m.geometry.instanceCount > 0; },
   draw(r, cam, main) {
     const list = air.also.filter(m => m.visible); if (drawn) list.unshift(mesh); if (!list.length) return null; const x = Math.ceil(main.width * part), y = Math.ceil(main.height * part);
     if (!rt) rt = new THREE.WebGLRenderTarget(x, y, { type: THREE.HalfFloatType, depthBuffer: false }); else if (rt.width !== x || rt.height !== y) rt.setSize(x, y);
-    U.dep.value = main.depthTexture; U.view.value.set(1 / x, 1 / y, cam.near, cam.far); U.deep.value = 1; r.getClearColor(OLD); const was = r.getClearAlpha();
-    r.setClearColor(0, 0); r.setRenderTarget(rt); r.clear(); const auto = r.autoClear; r.autoClear = false; for (const m of list) r.render(m, cam); r.autoClear = auto; r.setClearColor(OLD, was); U.dep.value = null; U.deep.value = 0; return rt.texture;
+    U.dep.value = main.depthTexture; U.pic.value = main.texture; U.view.value.set(1 / x, 1 / y, cam.near, cam.far); U.deep.value = 1; r.getClearColor(OLD); const was = r.getClearAlpha();
+    r.setClearColor(0, 0); r.setRenderTarget(rt); r.clear(); const auto = r.autoClear; r.autoClear = false; for (const m of list) r.render(m, cam); r.autoClear = auto; r.setClearColor(OLD, was); U.dep.value = U.pic.value = null; U.deep.value = 0; return rt.texture;
   },
 };

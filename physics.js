@@ -56,10 +56,17 @@ function traction(s, c, inp, dt) {
   to('dn', p > .7 && st > .75 && s.speed < 11 && ask > .5 ? four ? .6 : 1 : 0, s.hot ? 3 : 1.1, 2.6);
 }
 
+// wild (the touge event, tougecar.js): a slide that has begun goes on, also with four driven wheels. s.side: the angle of the slide, s.drift: how much of one it is, 0 to 1.
+// It ends when you come off the gas, brake or steer out of it. Cars without wild drive as if none of this were here
+function drifting(s, c, inp, dt) {
+  if (!c.wild) return 0; const side = s.side || 0, d = s.drift || 0, on = s.vx > 4.5 && inp.brake < .1 && (inp.hand || inp.gas > .25) && inp.steer * side < .05 ? clamp((Math.abs(side) - (d ? .07 : .15)) / .13, 0, 1) : 0;
+  return s.drift = clamp(d + clamp(on - d, -dt * 1.7, dt * 6), 0, 1);
+}
+
 export function step(s, inp, dt) {
-  const c = s.spec || SPECS[s.kind], L = c.a + c.b, bal = c.bal || 0, br = c.br || 1, dirt = c.dirt || .74, ds = (traction(s, c, inp, dt), slideOf(c)), pw = s.pw, dn = s.dn, ws = s.ws, hold = lerp(lerp(c.hold || .1, ds.a, pw), .95, dn), sn = Math.sin(s.th), cs = Math.cos(s.th), fx = -sn, fz = -cs, lx = -cs, lz = sn;
+  const c = s.spec || SPECS[s.kind], wild = c.wild || 0, drift = drifting(s, c, inp, dt), L = c.a + c.b, bal = c.bal || 0, br = c.br || 1, dirt = c.dirt || .74, ds = (traction(s, c, inp, dt), slideOf(c)), pw = s.pw, dn = s.dn, ws = s.ws, hold = lerp(lerp(lerp(c.hold || .1, ds.a, pw), .62, drift), .95, dn), sn = Math.sin(s.th), cs = Math.cos(s.th), fx = -sn, fz = -cs, lx = -cs, lz = sn;
   let vx = s.wx * fx + s.wz * fz, vy = s.wx * lx + s.wz * lz; const sp = Math.hypot(vx, vy), av = Math.abs(vx);
-  const gas = s.gas = lerp(s.gas || 0, vx > 0 ? inp.gas : 0, Math.min(1, dt * 6)), free = s.free = inp.hand ? 1 : Math.max(0, (s.free || 0) - dt * 1.5), lat = (c.lat || 1) * (1 + ((c.bite || 1) - 1) * (1 - free) * (1 - .45 * clamp((av - 22) / 28, 0, 1))) * (1 + (c.pull || 0) * gas + (c.tuck || 0) * (1 - gas));   // sideways grip as a part of braking grip
+  const gas = s.gas = lerp(s.gas || 0, vx > 0 ? inp.gas : 0, Math.min(1, dt * 6)), free = s.free = inp.hand ? 1 : Math.max(wild * (.25 + .6 * drift), (s.free || 0) - dt * 1.5), lat = (c.lat || 1) * (1 + ((c.bite || 1) - 1) * (1 - free) * (1 - .45 * clamp((av - 22) / 28, 0, 1))) * (1 + (c.pull || 0) * gas + (c.tuck || 0) * (1 - gas));   // sideways grip as a part of braking grip
   // steering: never more lock than the front tyres can use, plus help catching slides
   const g0 = c.mu * lat * (s.onRoad ? 1 : dirt) * G;                 // free: how loose the driver has asked the car to be with the handbrake
   const max = Math.min(.58, L * g0 / Math.max(9, sp * sp) * 1.05 + .075 + free * .1), beta = Math.atan2(vy - c.b * s.r, Math.max(av, 2.5)) * clamp((av - 1.5) / 2.5, 0, 1); let want = inp.steer * max; if (vx > 4 && Math.abs(beta) > hold) want = clamp(want + (beta - Math.sign(beta) * hold) * .9, -.6, .6);
@@ -91,16 +98,19 @@ export function step(s, inp, dt) {
   Xf = clamp(Xf, -mf * .98, mf * .98); Xr = clamp(Xr, -mr * .98, mr * .98);
   if (brk > 0 && !inp.hand) { Xf = clamp(Xf, -mf * Math.min(.98, .82 * br), mf); Xr = clamp(Xr, -mr * Math.min(.86, .66 * br), mr); }          // ABS: the pedal never locks a wheel, so steering stays alive
   const tyre = (al, D) => D * Math.sin(1.22 * Math.atan(11 * al)), den = Math.max(av, 2.5), cf = Math.cos(s.steer), sf = Math.sin(s.steer), af = Math.atan2((vy + c.a * s.r) * cf - vx * sf, Math.max(den, av * cf + Math.abs((vy + c.a * s.r) * sf))), ar = Math.atan2(vy - c.b * s.r, den);
-  const Yf = -lat * latF * tyre(af, Math.sqrt(Math.max(0, mf * mf - Xf * Xf * .75))), Yr = -lat * tyre(ar, Math.sqrt(Math.max(0, mr * mr - Xr * Xr * .75))) * latR;
+  const Yf = -lat * latF * tyre(af, Math.sqrt(Math.max(0, mf * mf - Xf * Xf * .75))), Yr = -lat * tyre(ar, Math.sqrt(Math.max(0, mr * mr - Xr * Xr * .75))) * latR * (1 - .22 * drift);
   const e = 1.3, floor = s.lab ? () => 0 : floorH, hf = floor(s.x + fx * e, s.z + fz * e, s.y), hb = floor(s.x - fx * e, s.z - fz * e, s.y), hl = floor(s.x + lx * .75, s.z + lz * .75, s.y), hr = floor(s.x - lx * .75, s.z - lz * .75, s.y), slope = (hf - hb) / (2 * e);
   // slipstream (draft.js sets tow, 0 to 1): half the air drag and a push on the gas, stronger than in real life so that you can feel it at town speeds
   const tow = s.tow || 0, sling = tow && gas > .2 && !brk && !inp.hand && vx > 0 ? c.m * 1.4 * tow * gas * clamp((vx - 14) / 8, 0, 1) * (1 - .6 * clamp((vx - 42) / 25, 0, 1)) : 0;
-  const roll = s.onRoad ? .014 : .075, Fx = Xf * Math.cos(s.steer) - Yf * Math.sin(s.steer) + Xr + sling + (s.nosOn ? c.m * c.nos * s.nosOn * (1 - .5 * clamp((vx - 45) / 40, 0, 1)) : 0) + c.m * ds.push * (1 - dn) * pw * Math.min(1, Math.abs(beta) * 2.5) - c.drag * (1 - .5 * tow) * vx * av - dir * c.m * G * roll * Math.min(1, av / .5) - c.m * G * slope * (av < .3 && !th ? 0 : 1), Fy = Yf * Math.cos(s.steer) + Xf * Math.sin(s.steer) + Yr;
+  const roll = s.onRoad ? .014 : .075, Fx = Xf * Math.cos(s.steer) - Yf * Math.sin(s.steer) + Xr + sling + (s.nosOn ? c.m * c.nos * s.nosOn * (1 - .5 * clamp((vx - 45) / 40, 0, 1)) : 0) + c.m * ds.push * (1 - dn) * pw * Math.min(1, Math.abs(beta) * 2.5) + (drift && !inp.hand ? c.m * 3.2 * drift * gas * Math.min(1, Math.abs(beta) * 2.5) : 0) - c.drag * (1 - .5 * tow) * vx * av - dir * c.m * G * roll * Math.min(1, av / .5) - c.m * G * slope * (av < .3 && !th ? 0 : 1), Fy = Yf * Math.cos(s.steer) + Xf * Math.sin(s.steer) + Yr;
   const ax = Fx / c.m, ay = Fy / c.m; s.ax = lerp(s.ax || 0, ax, Math.min(1, dt * 10));
   s.wx += (fx * ax + lx * ay) * dt; s.wz += (fz * ax + lz * ay) * dt; s.r += (c.a * Yf * Math.cos(s.steer) - c.b * Yr) / (c.m * (c.iz || 1.45)) * dt;
   if (!inp.hand && av > 2) {                                              // stability control: brings the nose back to where the wheels point and bleeds off the slide; the handbrake switches it off for a moment
     const on = (1 - free) ** 2 * (1 - DR.on * pw) * (1 - .9 * dn) * (1 - .3 * Math.max(0, bal)), lim = mu * lat * latF * G * .97 / Math.max(5, sp), tgt = clamp(vx * Math.tan(s.steer - (vx > 0 && Math.abs(beta) > hold ? (beta - Math.sign(beta) * hold) * .9 : 0)) / L, -lim, lim), k = Math.min(1, dt * ((c.ag || 5) + brk * 3)) * on;
     s.r = lerp(s.r, tgt, k); const v2 = s.wx * lx + s.wz * lz, h = (Math.abs(beta) > (gas > .3 ? hold * .5 : .05) || brk ? Math.min(1, dt * (2.2 + brk * 4)) : 0) * on, d = (v2 - c.b * s.r) * h; s.wx -= lx * d; s.wz -= lz * d; const v = Math.abs(d) * Math.abs(beta) * .8; s.wx += fx * v * dir; s.wz += fz * v * dir;
+  }
+  if (drift && !inp.hand && sp > 4.5) {                                   // in a long slide the wheel sets its angle: into the bend about 38 degrees, let go about 24, against it the car comes straight. turn: how fast the way itself bends
+    const k = Math.sign(beta), turn = (vx * ay - vy * ax) / (sp * sp), aim = k * (.42 - .25 * inp.steer * k); s.r = lerp(s.r, turn - (aim - beta) * 3.2, Math.min(1, dt * 7 * drift));
   }
   if (dn > 0) { const j = Math.min(1, dt * 3.5 * dn), v = 4.7, l = -Math.sin(.75 * inp.steer) * v, f = Math.cos(.75 * inp.steer) * v; s.r = lerp(s.r, inp.steer * DR.donut, j * 1.4); s.wx += (fx * f + lx * l - s.wx) * j; s.wz += (fz * f + lz * l - s.wz) * j; }   // donut: the spinning rear wheels swing the back round the front and their push bends its path into a small circle
   // at parking speeds the car simply follows its wheels
@@ -111,7 +121,7 @@ export function step(s, inp, dt) {
   s.hit = Math.max(0, s.hit - dt * 5); s.rub = Math.max(0, (s.rub || 0) - dt * 9); const len = s.kind === 'pickup' ? 1.6 : 1.3;
   if (!s.lab) for (const o of [-len, 0, len]) { const px = s.x + fx * o, pz = s.z + fz * o, h = hitWalls(px, pz, .92, s.y); if (!h) continue; s.x += h.nx * h.push; s.z += h.nz * h.push; const vn = s.wx * h.nx + s.wz * h.nz; if (vn < 0) { s.wx -= h.nx * vn * 1.25; s.wz -= h.nz * vn * 1.25; s.wx *= .985; s.wz *= .985; s.r += clamp(o * (h.nx * lx + h.nz * lz) * -vn * .12, -1.5, 1.5); s.rub = 1; if (vn < -2) { s.hit = Math.max(s.hit, -vn / 10); s.hs = h.nx * lx + h.nz * lz; } } }   // rub, hs: for the sound. It slides along something; the side it was hit on, 1 is the right
   if (!s.lab && !W.inMap(s.x, s.z)) { s.x = ox; s.z = oz; s.wx *= -.3; s.wz *= -.3; s.edge = true; }
-  s.vx = vx; s.speed = Math.hypot(s.wx, s.wz); s.slip = av > 3 ? Math.max(Math.abs(ar), Math.abs(af) * .8) : 0; s.skid = clamp((s.slip - .11) * 5, 0, 1) * (s.onRoad ? 1 : .35); if (inp.hand && av > 3) s.skid = Math.max(s.skid, .7); if (Math.max(pw, ws, s.wash) > .3) s.skid = Math.max(s.skid, Math.max(pw * .65, ws * .9, dn, s.wash * .8) * (s.onRoad ? 1 : .35)); s.spinF = Math.max(s.wash, c.awd === .5 ? Math.max(ws, pw * .5) : 0); s.spinR = c.awd === 1 ? 0 : Math.max(ws, dn, pw * .7); if (brk > 0 && !inp.hand) s.skid *= .3;
+  s.side = beta; s.vx = vx; s.speed = Math.hypot(s.wx, s.wz); s.slip = av > 3 ? Math.max(Math.abs(ar), Math.abs(af) * .8) : 0; s.skid = clamp((s.slip - .11) * 5, 0, 1) * (s.onRoad ? 1 : .35); if (inp.hand && av > 3) s.skid = Math.max(s.skid, .7); if (Math.max(pw, ws, s.wash) > .3) s.skid = Math.max(s.skid, Math.max(pw * .65, ws * .9, dn, s.wash * .8) * (s.onRoad ? 1 : .35)); s.spinF = Math.max(s.wash, c.awd === .5 ? Math.max(ws, pw * .5) : 0); s.spinR = c.awd === 1 ? 0 : Math.max(ws, dn, pw * .7); if (brk > 0 && !inp.hand) s.skid *= .3;
   // suspension and attitude
   s.pitch = lerp(s.pitch, Math.atan2(hf - hb, 2 * e), Math.min(1, dt * 14)); s.roll = lerp(s.roll, Math.atan2(hr - hl, 1.5), Math.min(1, dt * 14)); s.y = lerp(s.y, (hf + hb) / 2 + (s.up ?? .17), Math.min(1, dt * 22));
   const ks = c.ks || 1, kd = 12 * Math.sqrt(ks); s.bvp += ((ax * (c.pt || .0052) - s.bp) * 130 * ks - s.bvp * kd) * dt; s.bp += s.bvp * dt; s.bvr += ((ay * (c.rl || .0068) - s.br) * 130 * ks - s.bvr * kd) * dt; s.br += s.bvr * dt; s.spin += vx / c.R * (1 + .5 * pw) * dt + Math.max(ws, dn) * 30 * dt;
