@@ -12,7 +12,7 @@ export const CARS = Object.keys(SPECS), LOW = 20e3, HIGH = 6e5;             // a
 const ASIDE = .3, EARLY = 1500, SLOW = 8000;                               // metres past the edge; how far the server's clock may differ
 // How far a lap may go past the simple limits below. Measured with a computer driver that learned near-perfect laps with all 18 cars, standard and with every upgrade (it did 0:59 with a standard STI):
 // PULL: speeding up over 100 m, as a part of what the engine can do. Honest laps stay under 1; TOW is what a slipstream and the slopes of the track can add, in m/s2.
-// BEND: speed over 100 m. Braking while turning and the handbrake bend the path far more than the grip in the car's numbers, so honest laps reached 1.7. WHOLE: the same for the lap, honest laps reached 1.11
+// BEND: speed over 100 m. Braking while turning and the handbrake bend the path far more than the grip in the car's numbers, so honest laps reached 1.7 (since then braking in a bend shares the grip in physics.js, so newer laps stay lower). WHOLE: the same for the lap, honest laps reached 1.11
 const PULL = 1.05, TOW = 1.8, BEND = 2.1, WHOLE = 1.25, SPAN = 25;
 
 // what came in, or null when it isn't a lap at all: { k: car, t: its parts, ms, s: three sectors in ms, w: places as [ms, cm, cm] each as the difference to the one before }

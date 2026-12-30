@@ -50,7 +50,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 
 | You changed | Run |
 | --- | --- |
-| driving, physics | `turn3.js`, `gears.js`, `donut.js`, `routes.js down uni` |
+| driving, physics | `turn3.js`, `gears.js`, `donut.js`, `routes.js down uni`, and `node test/braking.mjs` in `server/`: braking in a bend must not add grip |
 | a car model, `render()` or `camera()` | `rideall.js`, `titles.js` |
 | garages and tuning | `garage.js`, `garagefriends.js` |
 | multiplayer | `multi.js`, `multirace.js`, `rejoin.js`, and `npm test` in `server/` |

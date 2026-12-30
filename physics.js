@@ -64,6 +64,8 @@ export function step(s, inp, dt) {
   const g0 = c.mu * lat * (s.onRoad ? 1 : dirt) * G;                 // free: how loose the driver has asked the car to be with the handbrake
   const max = Math.min(.58, L * g0 / Math.max(9, sp * sp) * 1.05 + .075 + free * .1), beta = Math.atan2(vy - c.b * s.r, Math.max(av, 2.5)) * clamp((av - 1.5) / 2.5, 0, 1); let want = inp.steer * max; if (vx > 4 && Math.abs(beta) > hold) want = clamp(want + (beta - Math.sign(beta) * hold) * .9, -.6, .6);
   s.steer += clamp(want - s.steer, -dt * (c.sr || 3.4), dt * (c.sr || 3.4));
+  // braking in a bend: the tyres have one lot of grip for both. x: what the pedal asks for, y: what the wheels ask for, each as a part of the most there is. Together they get no more than one alone, so trail: what is left for each
+  const y = Math.min(1, vx * vx * Math.tan(Math.abs(s.steer)) / L / g0), trail = vx > 0 && !inp.hand && inp.brake > 0 ? 1 / Math.max(1, Math.hypot(inp.brake, y)) : 1;
   // engine and gearbox
   const ratio = c.gears[s.gear] * c.fin, wr = av / c.R * 9.549 * ratio; let th = inp.gas, brk = inp.brake, rev = false;
   const man = inp.manual; if (!man) s.back = false;
@@ -84,12 +86,12 @@ export function step(s, inp, dt) {
   const shot = c.nos && inp.nos && th > .3 && !rev && !brk && !inp.hand && vx > 1.5 && wr < c.red * 1.05 && (s.nos ?? 1) > (s.nosOn > .1 ? 0 : .06); if (c.nos) { s.nosOn = clamp((s.nosOn || 0) + (shot ? 5 : -4) * dt, 0, 1); s.nos = clamp((s.nos ?? 1) + (shot ? -dt / c.nosT : av > 4 && !inp.nos ? dt / 22 : 0), 0, 1); } else s.nosOn = 0;
   // surface
   const mu = c.mu * (s.onRoad ? 1 : dirt), Fzf = c.m * G * c.b / L * (1 - clamp(s.ax || 0, -9, 9) * .035), Fzr = c.m * G - Fzf, dir = Math.sign(vx) || 1;
-  const eng = vx * -(s.shift > 0 || th > .05 ? 0 : 260 * c.gears[s.gear] / 3.6) * (man ? .4 : .12), B = brk * c.m * G * 1.05 * br;
+  const eng = vx * -(s.shift > 0 || th > .05 ? 0 : 260 * c.gears[s.gear] / 3.6) * (man ? .4 : .12), B = brk * c.m * G * 1.05 * br * trail;
   let Xf = F * (c.awd === 1 ? 1 : c.awd === .5 ? .45 : 0) - dir * B * .68 * Math.min(1, av / .4), Xr = F * (c.awd === 1 ? 0 : c.awd === .5 ? .55 : 1) - dir * B * .32 * Math.min(1, av / .4) + eng, latR = 1;
-  if (inp.hand) { Xr = -dir * mu * Fzr * .62 * Math.min(1, av / .5); latR = .78; } else if (c.tail) latR = 1 - c.tail * gas * clamp((vx - 9) / 6, 0, 1) * Math.min(1, Math.abs(s.steer) / Math.max(.05, max)) * (s.shift > 0 ? .6 : 1); const four = c.awd === .5 ? .55 : 1; latR *= (1 - DR.lat * four * pw) * (1 - .35 * dn) * (c.awd === 1 ? 1 : 1 - .2 * ws) * (1 - (bal > 0 ? .1 : .05) * bal); const latF = (1 - .4 * s.wash) * (1 + (bal > 0 ? .03 : .13) * bal);
+  if (inp.hand) { Xr = -dir * mu * Fzr * .62 * Math.min(1, av / .5); latR = .78; } else if (c.tail) latR = 1 - c.tail * gas * clamp((vx - 9) / 6, 0, 1) * Math.min(1, Math.abs(s.steer) / Math.max(.05, max)) * (s.shift > 0 ? .6 : 1); const four = c.awd === .5 ? .55 : 1; latR *= (1 - DR.lat * four * pw) * (1 - .35 * dn) * (c.awd === 1 ? 1 : 1 - .2 * ws) * (1 - (bal > 0 ? .1 : .05) * bal); latR *= trail; const latF = trail * (1 - .4 * s.wash) * (1 + (bal > 0 ? .03 : .13) * bal);
   const mf = mu * Fzf, mr = mu * Fzr * 1.07, slide = Math.min(1, Math.max(0, Math.abs(beta) - (c.hold ? hold * .6 : .04)) * 7) * (1 - free), pull = Math.max(.35, 1 - slide * .6 - Math.min(c.lat ? .42 : .25, Math.abs(s.steer) / Math.max(.05, max) * (c.lat ? .42 : .25) * clamp((av - 5) / 8, 0, 1)) * (1 - free)); if (!brk && !inp.hand) { const lim = F > 0 ? lerp(pull, 1, pw) : 1; Xf = clamp(Xf, -mf * lim, mf * lim); Xr = clamp(Xr, -mr * lim, mr * lim); }   // traction control: sideways grip comes first
   Xf = clamp(Xf, -mf * .98, mf * .98); Xr = clamp(Xr, -mr * .98, mr * .98);
-  if (brk > 0 && !inp.hand) { Xf = clamp(Xf, -mf * Math.min(.98, .82 * br), mf); Xr = clamp(Xr, -mr * Math.min(.86, .66 * br), mr); }          // ABS: the pedal never locks a wheel, so steering stays alive
+  if (brk > 0 && !inp.hand) { Xf = clamp(Xf, -mf * Math.min(.98, .82 * br) * trail, mf); Xr = clamp(Xr, -mr * Math.min(.86, .66 * br) * trail, mr); }          // ABS: the pedal never locks a wheel, so steering stays alive
   const tyre = (al, D) => D * Math.sin(1.22 * Math.atan(11 * al)), den = Math.max(av, 2.5), cf = Math.cos(s.steer), sf = Math.sin(s.steer), af = Math.atan2((vy + c.a * s.r) * cf - vx * sf, Math.max(den, av * cf + Math.abs((vy + c.a * s.r) * sf))), ar = Math.atan2(vy - c.b * s.r, den);
   const Yf = -lat * latF * tyre(af, Math.sqrt(Math.max(0, mf * mf - Xf * Xf * .75))), Yr = -lat * tyre(ar, Math.sqrt(Math.max(0, mr * mr - Xr * Xr * .75))) * latR;
   const e = 1.3, floor = s.lab ? () => 0 : floorH, hf = floor(s.x + fx * e, s.z + fz * e, s.y), hb = floor(s.x - fx * e, s.z - fz * e, s.y), hl = floor(s.x + lx * .75, s.z + lz * .75, s.y), hr = floor(s.x - lx * .75, s.z - lz * .75, s.y), slope = (hf - hb) / (2 * e);
@@ -99,8 +101,8 @@ export function step(s, inp, dt) {
   const ax = Fx / c.m, ay = Fy / c.m; s.ax = lerp(s.ax || 0, ax, Math.min(1, dt * 10));
   s.wx += (fx * ax + lx * ay) * dt; s.wz += (fz * ax + lz * ay) * dt; s.r += (c.a * Yf * Math.cos(s.steer) - c.b * Yr) / (c.m * (c.iz || 1.45)) * dt;
   if (!inp.hand && av > 2) {                                              // stability control: brings the nose back to where the wheels point and bleeds off the slide; the handbrake switches it off for a moment
-    const on = (1 - free) ** 2 * (1 - DR.on * pw) * (1 - .9 * dn) * (1 - .3 * Math.max(0, bal)), lim = mu * lat * latF * G * .97 / Math.max(5, sp), tgt = clamp(vx * Math.tan(s.steer - (vx > 0 && Math.abs(beta) > hold ? (beta - Math.sign(beta) * hold) * .9 : 0)) / L, -lim, lim), k = Math.min(1, dt * ((c.ag || 5) + brk * 3)) * on;
-    s.r = lerp(s.r, tgt, k); const v2 = s.wx * lx + s.wz * lz, h = (Math.abs(beta) > (gas > .3 ? hold * .5 : .05) || brk ? Math.min(1, dt * (2.2 + brk * 4)) : 0) * on, d = (v2 - c.b * s.r) * h; s.wx -= lx * d; s.wz -= lz * d; const v = Math.abs(d) * Math.abs(beta) * .8; s.wx += fx * v * dir; s.wz += fz * v * dir;
+    const on = (1 - free) ** 2 * (1 - DR.on * pw) * (1 - .9 * dn) * (1 - .3 * Math.max(0, bal) * (1 - brk)), lim = mu * lat * latF * G * .97 / Math.max(5, sp), tgt = clamp(vx * Math.tan(s.steer - (vx > 0 && Math.abs(beta) > hold ? (beta - Math.sign(beta) * hold) * .9 : 0)) / L, -lim, lim), k = Math.min(1, dt * ((c.ag || 5) + brk * 3)) * on;
+    s.r = lerp(s.r, tgt, k); const v2 = s.wx * lx + s.wz * lz, h = (Math.abs(beta) > (gas > .3 ? hold * .5 : .05) || brk ? Math.min(1, dt * 2.2) : 0) * on, d = (v2 - c.b * s.r) * h; s.wx -= lx * d; s.wz -= lz * d; const v = Math.abs(d) * Math.abs(beta) * .8; s.wx += fx * v * dir; s.wz += fz * v * dir;
   }
   if (dn > 0) { const j = Math.min(1, dt * 3.5 * dn), v = 4.7, l = -Math.sin(.75 * inp.steer) * v, f = Math.cos(.75 * inp.steer) * v; s.r = lerp(s.r, inp.steer * DR.donut, j * 1.4); s.wx += (fx * f + lx * l - s.wx) * j; s.wz += (fz * f + lz * l - s.wz) * j; }   // donut: the spinning rear wheels swing the back round the front and their push bends its path into a small circle
   // at parking speeds the car simply follows its wheels
