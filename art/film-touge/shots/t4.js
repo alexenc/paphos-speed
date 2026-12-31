@@ -1,0 +1,1 @@
+return {at:757,seed:14,daring:10,beam:.12,drive(i,dt,s,t){const n=game.near(s.x,s.z).s;if(n>760&&n<771&&s.speed>7){i.hand=1;i.gas=.4;i.brake=0;i.steer+=Math.max(-dt*5,Math.min(dt*5,-Math.sign(game.bend(769,8))-i.steer));return true}return false},cam(t,G,T){const a=G.pt(783,-1),s=G.car.s;return{at:[a.x,a.y+.9,a.z],to:[s.x,s.y+.9,s.z],fov:46}}}

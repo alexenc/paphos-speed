@@ -1,0 +1,1 @@
+return {at:440,seed:11,v:24,cam(t,G,T){const a=G.pt(640,0),s=G.car.s,u=T.ss(0,3.5,t);return{at:[a.x,a.y+46-u*7,a.z],to:[T.mix(G.pt(480).x,s.x,.5),G.pt(480).y+16-u*8,T.mix(G.pt(480).z,s.z,.5)],fov:56}}}
