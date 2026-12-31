@@ -1,8 +1,8 @@
 diff --git a/touge.js b/touge.js
-index 6ca1ade..242ecee 100644
+index d66065d..f80b451 100644
 --- a/touge.js
 +++ b/touge.js
-@@ -170,12 +170,12 @@ function camera(dt) {
+@@ -173,12 +173,12 @@ function camera(dt) {
      // it stays over the road, so that neither rock nor house comes between
      const q = near(cp.x, cp.z), most = HW + (inVillage(q.s) ? 1.5 : .7); if (Math.abs(q.d) > most) { const w = pt(q.s, Math.sign(q.d) * most); cp.x = w.x; cp.z = w.z; } const y = Math.max(s.y + 1.75, floorH(cp.x, cp.z) + .8); camY = camSnap ? y : lerp(camY, y, Math.min(1, dt * 9)); cam.position.set(cp.x, camY, cp.z); cam.lookAt(s.x - Math.sin(camYaw) * 2, s.y + 1, s.z - Math.cos(camYaw) * 2); feelCam(cam, false); fov = 58 + Math.min(18, s.speed * .36) + F.fov;
    } else { const F = feelCar(dt, s, !calm); car.g.updateMatrixWorld(true); if (save.cam === 1) { cp.set(...model.eye); model.body.localToWorld(cp); } else { cp.set(0, 1.2, -1); car.g.localToWorld(cp); } cam.position.copy(cp); cam.rotation.set(s.pitch + s.bp - (save.cam === 1 ? .12 : .04), s.th, s.roll - s.br, 'YXZ'); feelCam(cam, true); fov = 68 + Math.min(8, s.speed * .16) + F.fov * .6; }
