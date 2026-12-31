@@ -59,7 +59,7 @@ function traction(s, c, inp, dt) {
 // wild (the touge event, tougecar.js): a slide that has begun goes on, also with four driven wheels. s.side: the angle of the slide, s.drift: how much of one it is, 0 to 1.
 // It ends when you come off the gas, brake or steer out of it. Cars without wild drive as if none of this were here
 function drifting(s, c, inp, dt) {
-  if (!c.wild) return 0; const side = s.side || 0, d = s.drift || 0, on = s.vx > 4.5 && inp.brake < .1 && (inp.hand || inp.gas > .25) && inp.steer * side < .05 ? clamp((Math.abs(side) - (d ? .07 : .15)) / .13, 0, 1) : 0;
+  if (!c.wild) return 0; const side = s.side || 0, d = s.drift || 0, on = s.vx > 4.5 && inp.brake < .1 && (inp.hand || inp.gas > .25) && inp.steer * side < .05 ? clamp((Math.abs(side) - (d ? .07 : c.lock && !inp.hand ? .24 : .15)) / .13, 0, 1) : 0;
   return s.drift = clamp(d + clamp(on - d, -dt * 1.7, dt * 6), 0, 1);
 }
 
@@ -71,10 +71,10 @@ function scrape(s, c, vn, dt) {
 export function step(s, inp, dt) {
   const c = s.spec || SPECS[s.kind], wild = c.wild || 0, haul = c.haul || 0, drift = drifting(s, c, inp, dt), L = c.a + c.b, bal = c.bal || 0, br = c.br || 1, dirt = c.dirt || .74, ds = (traction(s, c, inp, dt), slideOf(c)), pw = s.pw, dn = s.dn, ws = s.ws, hold = lerp(lerp(lerp(c.hold || .1, ds.a, pw), .62, drift), .95, dn), sn = Math.sin(s.th), cs = Math.cos(s.th), fx = -sn, fz = -cs, lx = -cs, lz = sn;
   let vx = s.wx * fx + s.wz * fz, vy = s.wx * lx + s.wz * lz; const sp = Math.hypot(vx, vy), av = Math.abs(vx);
-  const gas = s.gas = lerp(s.gas || 0, vx > 0 ? inp.gas : 0, Math.min(1, dt * 6)), free = s.free = inp.hand ? 1 : Math.max(wild * (.25 + .6 * drift), (s.free || 0) - dt * 1.5), nose = haul ? s.nose = clamp((s.nose || 0) + clamp(clamp((inp.brake - .4) / .4, 0, 1) - (s.nose || 0), -dt * 3, dt * 2.5), 0, 1) : 0, lat = (c.lat || 1) * (1 + ((c.bite || 1) - 1) * (1 - free * (1 - .8 * haul)) * (1 - .45 * clamp((av - 22) / 28, 0, 1))) * (1 + (c.pull || 0) * gas + (c.tuck || 0) * (1 - gas));   // sideways grip as a part of braking grip
+  const gas = s.gas = lerp(s.gas || 0, vx > 0 ? inp.gas : 0, Math.min(1, dt * 6)), free = s.free = inp.hand ? 1 : Math.max(wild * (.25 + .6 * drift), (s.free || 0) - dt * 1.5), nose = haul ? s.nose = clamp((s.nose || 0) + clamp(clamp((inp.brake - .4) / .4, 0, 1) - (s.nose || 0), -dt * 3, dt * 2.5), 0, 1) : 0, lat = (c.lat || 1) * (c.lock ? 1 + c.lock * 1.5 * clamp((17 - sp) / 9, 0, 1) : 1) * (1 + ((c.bite || 1) - 1) * (1 - free * (1 - .8 * haul)) * (1 - .45 * clamp((av - 22) / 28, 0, 1))) * (1 + (c.pull || 0) * gas + (c.tuck || 0) * (1 - gas));   // sideways grip as a part of braking grip
   // steering: never more lock than the front tyres can use, plus help catching slides
-  const g0 = c.mu * lat * (s.onRoad ? 1 : dirt) * G;                 // free: how loose the driver has asked the car to be with the handbrake
-  const max = Math.min(.58, L * g0 / Math.max(9, sp * sp) * 1.05 + .075 + free * (inp.hand ? .1 + .16 * haul : .1)), beta = Math.atan2(vy - c.b * s.r, Math.max(av, 2.5)) * clamp((av - 1.5) / 2.5, 0, 1); let want = inp.steer * max; if (vx > 4 && Math.abs(beta) > hold) want = clamp(want + (beta - Math.sign(beta) * hold) * .9, -.6, .6);
+  const slow = c.lock ? clamp((17 - sp) / 9, 0, 1) : 0, g0 = c.mu * lat * (s.onRoad ? 1 : dirt) * G;                 // free: how loose the driver has asked the car to be with the handbrake
+  const max = Math.min(.58 + (c.lock || 0), slow * (c.lock || 0) + L * g0 / Math.max(9, sp * sp) * 1.05 + .075 + free * (inp.hand ? .1 + .16 * haul : .1)), beta = Math.atan2(vy - c.b * s.r, Math.max(av, 2.5)) * clamp((av - 1.5) / 2.5, 0, 1); let want = inp.steer * max; if (vx > 4 && Math.abs(beta) > hold) want = clamp(want + (beta - Math.sign(beta) * hold) * .9, -.6 - (c.lock || 0), .6 + (c.lock || 0));
   s.steer += clamp(want - s.steer, -dt * (c.sr || 3.4), dt * (c.sr || 3.4));
   // engine and gearbox
   const ratio = c.gears[s.gear] * c.fin, wr = av / c.R * 9.549 * ratio; let th = inp.gas, brk = inp.brake, rev = false;

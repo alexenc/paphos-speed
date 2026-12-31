@@ -2,8 +2,8 @@
 import { spawn } from 'node:child_process'; import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { build } from 'esbuild';
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'touge-')), A = 8393, B = 8394, wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0; const ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) bad++; };
 const hill = { name: 'hill', setup(b) { b.onResolve({ filter: /^\.\/(world|garage)\.js$/ }, a => a.path.includes('world') ? { path: path.resolve('src/tougeroad.js') } : { path: 'garage', namespace: 'bare' }); b.onLoad({ filter: /.*/, namespace: 'bare' }, () => ({ contents: 'export const RIDES = {};' })); } }, file = path.join(DATA, 'driver.mjs');
-await build({ stdin: { contents: "export * as R from './src/tougeroad.js'; export * from './src/physics.js'; export { SPEC } from './src/tougecar.js'; export { check } from './stats/touge.js'; export { default as D } from './src/touge-platres.json';", resolveDir: '.' }, bundle: true, platform: 'node', format: 'esm', outfile: file, plugins: [hill], logLevel: 'error' });
-const { R, D, newState, SPEC, step, surface, check } = await import(file), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), { road } = R; R.lay(D);
+await build({ stdin: { contents: "export * as R from './src/tougeroad.js'; export * from './src/physics.js'; export { SPEC, CARS } from './src/tougecar.js'; export { check } from './stats/touge.js'; export { default as D } from './src/touge-platres.json';", resolveDir: '.' }, bundle: true, platform: 'node', format: 'esm', outfile: file, plugins: [hill], logLevel: 'error' });
+const { R, D, newState, SPEC, CARS, step, surface, check } = await import(file), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), { road } = R; R.lay(D);
 
 // daring: m/s2 in the bends that the driver aims for
 export function drive(daring) {
@@ -16,14 +16,14 @@ export function drive(daring) {
   return { ms: Math.round(t * 1000), s: S, w, hits };
 }
 // the handbrake and then gas has to bring the car round a hairpin: 17 m before it a pull of .4 s, then full gas. True if it touches nothing
-const slide = (h, v) => {
-  const q = R.pt(h - 38, 0), s = Object.assign(newState('sti', q.x, q.z, q.th), { spec: SPEC, wx: q.tx * v, wz: q.tz * v, speed: v, vx: v, gear: 1, rpm: 4500 }), inp = { steer: 0, gas: .4, brake: 0, hand: 0 }; let pull = 0;
+const slide = (h, v, kind = 'sti') => {
+  const q = R.pt(h - 38, 0), s = Object.assign(newState(kind, q.x, q.z, q.th), { spec: CARS[kind].spec, wx: q.tx * v, wz: q.tz * v, speed: v, vx: v, gear: 1, rpm: 4500 }), inp = { steer: 0, gas: .4, brake: 0, hand: 0 }; let pull = 0;
   for (let i = 0; i < 960; i++) {
     const n = R.near(s.x, s.z); if (n.s > h + 30) return true; const p = R.pt(n.s + 4 + s.speed * .4, 0), e = Math.atan2(s.x - p.x, s.z - p.z) - Math.atan2(-s.wx, -s.wz); inp.steer += clamp(clamp(Math.atan2(Math.sin(e), Math.cos(e)) * 3, -1, 1) - inp.steer, -.035, .035);
     if (n.s > h - 17) pull++; inp.hand = pull && pull < 48 ? 1 : 0; inp.gas = pull ? 1 - inp.hand : .4; surface(s); step(s, inp, 1 / 120); if (s.hit > .3) return false;
   } return false;
 };
-ok('handbrake and gas curl round every hairpin at 40 km/h', road.hair.every(h => slide(h, 11)));
+ok('handbrake and gas curl round every hairpin at 40 km/h', road.hair.every(h => slide(h, 11) && slide(h, 11, 'mx5')));
 const runs = [7, 9, 10, 11].map(drive), [slow, , , fast] = runs, look = (b, gone = b.ms + 3400) => check('platres', b, gone);
 { const wall = drive(1e9); ok('full gas along the rail is slower than driving', wall.ms > fast.ms, `${(wall.ms / 1000).toFixed(1)} s, ${wall.hits} hits, against ${(fast.ms / 1000).toFixed(1)} s`); }
 ok('every honest run is accepted', runs.every(r => !look(r) && r.hits < 2), runs.map(r => (r.ms / 1000).toFixed(1)).join(' ') + ' ' + runs.map(r => [look(r), r.hits]));

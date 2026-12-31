@@ -104,7 +104,8 @@ Units are metres. x points east, z points south, y up. The front of a car points
 | `tougeroad.js`, `touge-platres.json` | its road and the hill as plain numbers, shared with the server. `art/touge_tracks.py` makes the JSON |
 | `tougemat.js`, `tougeland.js`, `tougetown.js`, `tougerain.js` | its surfaces, the road with forest and rails, the village, rain and headlights in the mist |
 | `tougelook.js` | the looks of the picture (key L): colour, grain, glow, all in one shader that `post.js` draws last (`post.last`). The main game has none |
-| `tougecar.js` | the one car of that event: grip, and `wild`: the handbrake turns the car in, gas pulls it round the bend, hard braking throws the weight forward and the nose runs wide. `rail`: touching a wall costs speed. No other car has it. `BEFORE` is the driving before that, for comparing (key H) |
+| `tougecar.js` | the one car of that event: grip, and `wild`: the handbrake turns the car in, gas pulls it round the bend, hard braking throws the weight forward and the nose runs wide. `rail`: touching a wall costs speed. `lock`: the wheels turn further at low speed. No other car has it. `BEFORE` is the driving before that, for comparing (key H) |
+| `tougetop.js` | the hardtop of the MX-5, which is there for practice only (`CARS` in `tougecar.js`, `save.car`) |
 | `tougecrowd.js`, `slim.js` | the people beside the road, their movements, flares and noise; a lighter body for people further away, also for `cells.js` |
 | `tougewreck.js`, `tougefog.js`, `tougeglass.js` | the crashed car in the second hairpin, the fog between the pines, rain and wipers on the windscreen |
 | `account.js` | usernames: the panel, sending the saved game to the server and putting two versions together |
@@ -170,7 +171,7 @@ Units are metres. x points east, z points south, y up. The front of a car points
 **The touge event**
 - On its page `./world.js` means `tougeroad.js`: by the import map in `touge.html`, and by the plugin `hill` in `server/build.mjs`. What `physics.js`, `drift.js` or another file used there takes from `world.js` must be in `tougeroad.js` too, or the page doesn't start.
 - The server checks each run with `tougeroad.js` (`check()` in `server/stats/touge.js`). A change to the road, to `room()` or to the car's grip can make honest runs fail there: run `node test/touge.mjs`.
-- Everybody drives the same standard car. Nothing from the saved game of Paphos may reach it.
+- Everybody drives the same standard car in official runs (`only` in `touge.js` keeps the others to practice). Nothing from the saved game of Paphos may reach it.
 - Nobody of the crowd may stand where the car can be when it arrives: `safe` in `tougecrowd.js` has to stay outside of `room()`. `tests/touge.js` checks it.
 - The road goes on past the start and the finish (`lead` and `tail` in the JSON), so `road.start` isn't near 0. Use `road.start` and `road.finish`, not `0` and `road.len`.
 - Fog and the drops on the glass are drawn with the smoke (`air.also` in `smoke.js`), after everything else. There a shader gets the finished picture (`pic`) and its depth (`dep`); with the light settings and on phones both are missing, so it needs a way without them (`deep`).
