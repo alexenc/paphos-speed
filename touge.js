@@ -80,7 +80,7 @@ let mode = 'load', run = null, now = 0, ghosts = null, S0 = null; const inp = { 
 const game = { get mode() { return mode; }, get run() { return run; }, get car() { return car; }, inp, keys, save, scene, cam, renderer, road, near, pt, bend, pilot: null, begin: k => begin(k), tick: d => tick(d), render: d => { hud(); render(d); }, snap() { camSnap = true; }, stop() { game.off = true; }, go() { game.off = false; }, shotCam: null, board: () => board, crowd: crowdStats, people, room, film };
 if (location.hostname === 'localhost') window.game = game;
 const toast = (t, s = 2.6) => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), s * 1000); };
-function grid() { const q = pt(road.start - 2.6, -1.55); Object.assign(car.s, newState(KIND, q.x, q.z, q.th), { kind: KIND, spec: save.before ? BEFORE : SPEC, drift: 0, side: 0 }); car.s.pitch = Math.atan(q.slope); car.s.y = floorH(q.x, q.z); camSnap = true; for (const k in inp) if (k !== 'manual') inp[k] = 0; }
+function grid() { const q = pt(road.start - 2.6, -1.55); Object.assign(car.s, newState(KIND, q.x, q.z, q.th), { kind: KIND, spec: save.before ? BEFORE : SPEC, drift: 0, side: 0, nose: 0, daze: 0 }); car.s.pitch = Math.atan(q.slope); car.s.y = floorH(q.x, q.z); camSnap = true; for (const k in inp) if (k !== 'manual') inp[k] = 0; }
 async function begin(kind) {
   if (mode === 'load' || begin.busy) return; begin.busy = true; let id = null;
   if (kind === 'official') { const r = await claim(); if (!r) { begin.busy = false; return; } id = r.run; } begin.busy = false;

@@ -63,6 +63,11 @@ function drifting(s, c, inp, dt) {
   return s.drift = clamp(d + clamp(on - d, -dt * 1.7, dt * 6), 0, 1);
 }
 
+// rail (the touge event): a wall costs more than braking for the bend would have. The harder the car goes in, the more speed is lost along the wall too, and for a moment the engine can't pull
+function scrape(s, c, vn, dt) {
+  const v = Math.hypot(s.wx, s.wz), k = v > .1 ? Math.max(0, v - c.rail * vn * 1.3 - 14 * dt * Math.min(1, v / 8)) / v : 1; s.wx *= k; s.wz *= k; s.daze = Math.max(s.daze || 0, Math.min(.95, .25 + vn * .14) * Math.min(1, v / 6));
+}
+
 export function step(s, inp, dt) {
   const c = s.spec || SPECS[s.kind], wild = c.wild || 0, haul = c.haul || 0, drift = drifting(s, c, inp, dt), L = c.a + c.b, bal = c.bal || 0, br = c.br || 1, dirt = c.dirt || .74, ds = (traction(s, c, inp, dt), slideOf(c)), pw = s.pw, dn = s.dn, ws = s.ws, hold = lerp(lerp(lerp(c.hold || .1, ds.a, pw), .62, drift), .95, dn), sn = Math.sin(s.th), cs = Math.cos(s.th), fx = -sn, fz = -cs, lx = -cs, lz = sn;
   let vx = s.wx * fx + s.wz * fz, vy = s.wx * lx + s.wz * lz; const sp = Math.hypot(vx, vy), av = Math.abs(vx);
@@ -86,7 +91,7 @@ export function step(s, inp, dt) {
   // rev limiter: the needle stays up at the red line and bounces there while the ignition cuts in and out, about nine times a second, for as long as you keep the gas down
   if (th > .5 && !rev && s.shift <= 0 && (neutral ? s.lim || s.rpm >= c.red - 5 : wr >= c.red * (s.lim ? .965 : .992))) { const q = s.lim ? s.lt + dt : 0; if (!s.lim || q >= .11) s.pops = (s.pops || 0) + 1; s.lim = true; s.lt = q % .11; s.cut = s.lt < .055; s.rpm = c.red - 330 * (s.cut ? s.lt / .055 : 2 - s.lt / .055); } else s.lim = s.cut = false;
   const n = s.rpm / c.red, curve = clamp(.42 + 1.5 * n - 1.05 * n * n, .3, 1); s.boost += ((th > .3 && s.rpm > 2600 ? 1 : 0) - s.boost) * dt * (th > .3 ? 2.6 : 7); s.load = s.cut ? 0 : th;
-  let F = s.shift > 0 ? 0 : th * (c.tc ? torque(c.tc, s.rpm) : c.tq * curve) * (1 - c.turbo * (c.lag || .35) * (1 - s.boost)) * ratio / c.R * (c.eff || .88) / (1 + (c.rot || 0) * ratio * ratio); if (wr > c.red || neutral || s.cut) F = 0; if (rev && !neutral) F = vx > -11 ? -F * .7 : 0; F *= (1 - .15 * ws) * (1 - .45 * dn);   // a spinning tyre pushes less
+  let F = s.shift > 0 ? 0 : th * (c.tc ? torque(c.tc, s.rpm) : c.tq * curve) * (1 - c.turbo * (c.lag || .35) * (1 - s.boost)) * ratio / c.R * (c.eff || .88) / (1 + (c.rot || 0) * ratio * ratio); if (wr > c.red || neutral || s.cut) F = 0; if (rev && !neutral) F = vx > -11 ? -F * .7 : 0; F *= (1 - .15 * ws) * (1 - .45 * dn); if (c.rail && !rev) F *= 1 - (s.daze = Math.max(0, (s.daze || 0) - dt * 1.1));   // a spinning tyre pushes less
   // nitrous: a push of its own, so that it works even where the tyres have no more to give. The bottle fills up again while you drive
   const shot = c.nos && inp.nos && th > .3 && !rev && !brk && !inp.hand && vx > 1.5 && wr < c.red * 1.05 && (s.nos ?? 1) > (s.nosOn > .1 ? 0 : .06); if (c.nos) { s.nosOn = clamp((s.nosOn || 0) + (shot ? 5 : -4) * dt, 0, 1); s.nos = clamp((s.nos ?? 1) + (shot ? -dt / c.nosT : av > 4 && !inp.nos ? dt / 22 : 0), 0, 1); } else s.nosOn = 0;
   // surface
@@ -121,7 +126,7 @@ export function step(s, inp, dt) {
   s.th += s.r * dt; const ox = s.x, oz = s.z; s.x += s.wx * dt; s.z += s.wz * dt;
   // walls
   s.hit = Math.max(0, s.hit - dt * 5); s.rub = Math.max(0, (s.rub || 0) - dt * 9); const len = s.kind === 'pickup' ? 1.6 : 1.3;
-  if (!s.lab) for (const o of [-len, 0, len]) { const px = s.x + fx * o, pz = s.z + fz * o, h = hitWalls(px, pz, .92, s.y); if (!h) continue; s.x += h.nx * h.push; s.z += h.nz * h.push; const vn = s.wx * h.nx + s.wz * h.nz; if (vn < 0) { s.wx -= h.nx * vn * 1.25; s.wz -= h.nz * vn * 1.25; s.wx *= .985; s.wz *= .985; s.r += clamp(o * (h.nx * lx + h.nz * lz) * -vn * .12, -1.5, 1.5); s.rub = 1; if (vn < -2) { s.hit = Math.max(s.hit, -vn / 10); s.hs = h.nx * lx + h.nz * lz; } } }   // rub, hs: for the sound. It slides along something; the side it was hit on, 1 is the right
+  if (!s.lab) for (const o of [-len, 0, len]) { const px = s.x + fx * o, pz = s.z + fz * o, h = hitWalls(px, pz, .92, s.y); if (!h) continue; s.x += h.nx * h.push; s.z += h.nz * h.push; const vn = s.wx * h.nx + s.wz * h.nz; if (vn < 0) { s.wx -= h.nx * vn * 1.25; s.wz -= h.nz * vn * 1.25; s.wx *= .985; s.wz *= .985; if (c.rail) scrape(s, c, -vn, dt); s.r += clamp(o * (h.nx * lx + h.nz * lz) * -vn * .12, -1.5, 1.5); s.rub = 1; if (vn < -2) { s.hit = Math.max(s.hit, -vn / 10); s.hs = h.nx * lx + h.nz * lz; } } }   // rub, hs: for the sound. It slides along something; the side it was hit on, 1 is the right
   if (!s.lab && !W.inMap(s.x, s.z)) { s.x = ox; s.z = oz; s.wx *= -.3; s.wz *= -.3; s.edge = true; }
   s.side = beta; s.vx = vx; s.speed = Math.hypot(s.wx, s.wz); s.slip = av > 3 ? Math.max(Math.abs(ar), Math.abs(af) * .8) : 0; s.skid = clamp((s.slip - .11) * 5, 0, 1) * (s.onRoad ? 1 : .35); if (inp.hand && av > 3) s.skid = Math.max(s.skid, .7); if (Math.max(pw, ws, s.wash) > .3) s.skid = Math.max(s.skid, Math.max(pw * .65, ws * .9, dn, s.wash * .8) * (s.onRoad ? 1 : .35)); s.spinF = Math.max(s.wash, c.awd === .5 ? Math.max(ws, pw * .5) : 0); s.spinR = c.awd === 1 ? 0 : Math.max(ws, dn, pw * .7); if (brk > 0 && !inp.hand) s.skid *= .3;
   // suspension and attitude

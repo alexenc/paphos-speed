@@ -25,6 +25,7 @@ const slide = (h, v) => {
 };
 ok('handbrake and gas curl round every hairpin at 40 km/h', road.hair.every(h => slide(h, 11)));
 const runs = [7, 9, 10, 11].map(drive), [slow, , , fast] = runs, look = (b, gone = b.ms + 3400) => check('platres', b, gone);
+{ const wall = drive(1e9); ok('full gas along the rail is slower than driving', wall.ms > fast.ms, `${(wall.ms / 1000).toFixed(1)} s, ${wall.hits} hits, against ${(fast.ms / 1000).toFixed(1)} s`); }
 ok('every honest run is accepted', runs.every(r => !look(r) && r.hits < 2), runs.map(r => (r.ms / 1000).toFixed(1)).join(' ') + ' ' + runs.map(r => [look(r), r.hits]));
 const no = (n, b, re, gone) => { const f = look(b, gone); ok(n, re.test(f), f || 'accepted'); }, quick = k => ({ ms: Math.round(fast.ms * k), s: fast.s.map(v => Math.round(v * k)), w: fast.w.map((v, i) => i % 3 ? v : Math.round(v * k)) });
 no('faster than the clock here', fast, /possible/, fast.ms - 3000); no('only the time edited', { ...fast, ms: fast.ms - 9000 }, /road/); no('a whole run played faster', quick(.65), /possible/); { const h = road.hair[1], w = []; let cut = 0, p = null; for (let i = 0; i < fast.w.length; i += 3) { const s = R.near(fast.w[i + 1] / 100, fast.w[i + 2] / 100).s; if (p !== null && Math.abs(s - h) < 24) cut += (fast.w[i] - p) * .5; p = fast.w[i]; w.push(Math.round(p - cut), fast.w[i + 1], fast.w[i + 2]); } no('one hairpin too fast', { ms: Math.round(fast.ms - cut), s: fast.s.map(v => Math.round(v - cut)), w }, /possible/); }
