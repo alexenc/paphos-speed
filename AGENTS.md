@@ -104,7 +104,7 @@ Units are metres. x points east, z points south, y up. The front of a car points
 | `tougeroad.js`, `touge-platres.json` | its road and the hill as plain numbers, shared with the server. `art/touge_tracks.py` makes the JSON |
 | `tougemat.js`, `tougeland.js`, `tougetown.js`, `tougerain.js` | its surfaces, the road with forest and rails, the village, rain and headlights in the mist |
 | `tougelook.js` | the looks of the picture (key L): colour, grain, glow, all in one shader that `post.js` draws last (`post.last`). The main game has none |
-| `tougecar.js` | the one car of that event: grip, and `wild`: the handbrake turns the car in, gas pulls it round the bend, hard braking throws the weight forward and the nose runs wide. No other car has it |
+| `tougecar.js` | the one car of that event: grip, and `wild`: the handbrake turns the car in, gas pulls it round the bend, hard braking throws the weight forward and the nose runs wide. No other car has it. `BEFORE` is the driving before that, for comparing (key H) |
 | `tougecrowd.js`, `slim.js` | the people beside the road, their movements, flares and noise; a lighter body for people further away, also for `cells.js` |
 | `tougewreck.js`, `tougefog.js`, `tougeglass.js` | the crashed car in the second hairpin, the fog between the pines, rain and wipers on the windscreen |
 | `account.js` | usernames: the panel, sending the saved game to the server and putting two versions together |

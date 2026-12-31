@@ -37,14 +37,14 @@ export function glass(model, phone) {
         // the other windows have no wiper: the small drops stay until a heavier one takes them, and the faster the car, the more of them run
         vec3 d=drops(.034,.10,1000.,1.),e=drops(.017,.14,1000.,40.); if(e.z>d.z)d=e; { vec2 p=vec2(q.x+q.y*.30*fast,q.y); float some=mix(.22,.85,fast); e=run(p,.040,fall,-1.,some,1000.,2.); if(e.z>d.z)d=e; e=run(p+.013,.026,fall*1.2,-1.,some*.8,1000.,5.); if(e.z>d.z)d=e; } float film=0.;
         #else
-        vec2 s0=since(vec3(${ARMS[0]})),s1=since(vec3(${ARMS[1]})),s=s0.x<s1.x?s0:s1; float age=s.x; vec3 d=drops(.047,.26,age,1.); vec3 e=drops(.026,.30,age,40.); if(e.z>d.z)d=e; e=drops(.013,.42,age,90.); if(e.z>d.z)d=e; { float up=fast>.16?1.:-1.,some=mix(.16,.80,fast); e=run(q,.046,go,up,some,age,2.); if(e.z>d.z)d=e; e=run(q+.017,.029,go*1.15,up,some*.7,age,5.); if(e.z>d.z)d=e; }
+        vec2 s0=since(vec3(${ARMS[0]})),s1=since(vec3(${ARMS[1]})),s=s0.x<s1.x?s0:s1; float age=s.x; vec3 d=drops(.047,.26,age,1.); vec3 e=drops(.026,.30,age,40.); if(e.z>d.z)d=e; if(inner>0.){ e=drops(.013,.42,age,90.); if(e.z>d.z)d=e; } { float up=fast>.16?1.:-1.,some=mix(.16,.80,fast); e=run(q,.046,go,up,some,age,2.); if(e.z>d.z)d=e; e=run(q+.017,.029,go*1.15,up,some*.7,age,5.); if(e.z>d.z)d=e; }
         // under the rubber the glass is dry, and in front of it runs the water that it pushes along
         for(int i=0;i<2;i++){ vec2 b=blade(i==0?vec3(${ARMS[0]}):vec3(${ARMS[1]})); if(b.y>.5){ if(abs(b.x)<.0075)discard; float w=.004+.009*h1(vec2(floor(length(q-(i==0?vec2(${ARMS[0].slice(0, 2)}):vec2(${ARMS[1].slice(0, 2)})))*70.),floor(T*6.))); if(b.x>0.&&b.x<.0075+w)d=vec3(way*.8*(1.-2.*(b.x-.0075)/w),.3,.9); } }
         // the thin film a blade leaves, in fine arcs, gone in a moment
         float film=exp(-s.x*16.)*(.35+.65*h1(vec2(floor(s.y*260.),floor(T*.9))))*step(s.x,900.);
         #endif
         vec2 n=d.xy*d.z; float a=max(d.z*.94,film*.16); if(a<.01)discard;
-        vec3 c; if(deep>.5){ vec2 p=gl_FragCoord.xy*view.xy,o=mix(vec2(film*.012,film*.02),-n*vec2(.20,.26)*(.55+.45*dot(n,n)),step(.01,d.z)); c=min(texture2D(pic,clamp(p+o,.002,.998)).rgb,vec3(6.)); c=c*(1.-.45*smoothstep(.55,1.,length(n)))+amb*.10*d.z; } else { c=amb*.7; a*=.55; }
+        vec3 c; if(deep>.5){ vec2 p=gl_FragCoord.xy*view.xy,o=mix(vec2(film*.012,film*.02),-n*vec2(.20,.26)*(.55+.45*dot(n,n)),step(.01,d.z)); c=min(texture2D(pic,clamp(p+o,.002,.998)).rgb,vec3(6.)); c=c*(1.-.45*smoothstep(.55,1.,length(n)))+amb*.10*d.z; } else { c=amb*.6; a*=.42; }
         c+=(amb*.55+lit(w+vec3(0.,.4,0.))*.05)*d.z*smoothstep(.35,.0,length(d.xy-vec2(-.30,.48))); gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -59,5 +59,5 @@ export function glass(model, phone) {
 }
 // v: speed. Faster wipers at speed, still when the event waits on its start screen
 export function wipe(dt, v, near, close, inside) {
-  if (!on) return; const per = v > 14 ? .74 : .95; U.T.value = (U.T.value + dt * (.8 + Math.min(1, v / 30))) % 5000; U.fast.value = Math.min(1, v / 26); U.go.value = (U.go.value + dt * (v < 4 ? -.05 : Math.min(1.1, (v - 4) * .045))) % 500; U.fall.value = (U.fall.value - dt * (.03 + Math.min(.62, v * .022))) % 500; if (others) { others.geometry.instanceCount = close ? 1 : 0; others.visible = close; } U.per.value = per; U.inner.value = inside ? .10 : -.012; ph = (ph + dt / per) % 1; U.ph.value = ph; on.geometry.instanceCount = near ? 1 : 0; on.visible = near; blades.bm.visible = near; U.ang.value = SWING[0] + (SWING[1] - SWING[0]) * (.5 - .5 * Math.cos(ph * 6.28318)); U.way.value = ph < .5 ? 1 : -1; if (near) blades.set(U.ang.value);
+  if (!on) return; const per = v > 14 ? .74 : .95; U.T.value = (U.T.value + dt * (.8 + Math.min(1, v / 30))) % 5000; U.fast.value = Math.min(1, v / 26); U.go.value = (U.go.value + dt * (v < 4 ? -.05 : Math.min(1.1, (v - 4) * .045))) % 500; U.fall.value = (U.fall.value - dt * (.03 + Math.min(.62, v * .022))) % 500; if (others) { others.geometry.instanceCount = close ? 1 : 0; others.visible = close; } U.per.value = per; U.inner.value = inside ? .10 : -.012; U.wet.value = inside ? 1 : .5; ph = (ph + dt / per) % 1; U.ph.value = ph; on.geometry.instanceCount = near ? 1 : 0; on.visible = near; blades.bm.visible = near; U.ang.value = SWING[0] + (SWING[1] - SWING[0]) * (.5 - .5 * Math.cos(ph * 6.28318)); U.way.value = ph < .5 ? 1 : -1; if (near) blades.set(U.ang.value);
 }

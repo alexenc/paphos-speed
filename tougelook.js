@@ -7,11 +7,11 @@ const D = { lo: [1, 1, 1], hi: [1, 1, 1], lift: [0, 0, 0], con: 0, sat: 1, red: 
 // clear: small contrasts, for texture. tape: lines and smeared colour of a video cassette. rush: the edges stretch with the speed
 export const LOOKS = {
   none: { name: 'Clean' },
-  rally: { name: 'Rally 86', lo: [.86, 1.0, 1.06], hi: [1.13, 1.0, .84], lift: [.012, .014, .018], con: .55, sat: .86, red: .25, ex: 1.3, vig: 0.55, hal: [.62, .15, .05], mist: .10, grain: .062, split: .0011, clear: .35, rush: .5 },
-  midnight: { name: 'Midnight', lo: [.70, .94, 1.30], hi: [.95, 1.03, 1.12], lift: [0, .006, .020], con: .70, sat: 1.06, red: .2, ex: 1.32, vig: 0.6, hal: [.10, .16, .30], mist: .05, streak: [.16, .34, .80], grain: .022, split: .0016, clear: .45, rush: 1 },
-  street: { name: 'Street 05', lo: [.84, 1.05, .92], hi: [1.12, 1.08, .78], lift: [.008, .014, .004], con: .80, sat: .80, ex: 1.36, vig: 0.7, hal: [.32, .28, .14], mist: .16, grain: .030, split: .0008, clear: .55, rush: 1 },
+  rally: { name: 'Rally 86', lo: [.86, 1.0, 1.06], hi: [1.13, 1.0, .84], lift: [.012, .014, .018], con: .55, sat: .86, red: .25, ex: 1.3, vig: 0.55, hal: [.62, .15, .05], mist: .10, grain: .062, split: .0005, clear: .35, rush: .5 },
+  midnight: { name: 'Midnight', lo: [.70, .94, 1.30], hi: [.95, 1.03, 1.12], lift: [0, .006, .020], con: .70, sat: 1.06, red: .2, ex: 1.32, vig: 0.6, hal: [.10, .16, .30], mist: .05, streak: [.16, .34, .80], grain: .022, split: .0008, clear: .45, rush: 1 },
+  street: { name: 'Street 05', lo: [.84, 1.05, .92], hi: [1.12, 1.08, .78], lift: [.008, .014, .004], con: .80, sat: .80, ex: 1.36, vig: 0.7, hal: [.32, .28, .14], mist: .16, grain: .030, split: .0004, clear: .55, rush: 1 },
   tape: { name: 'Onboard tape', lo: [1.02, .96, 1.10], hi: [1.02, 1.03, .94], lift: [.035, .030, .045], con: .28, sat: .92, ex: 1.2, vig: 0.4, hal: [.24, .18, .22], mist: .18, grain: .075, split: .0018, tape: 1, rush: .3 },
-  dread: { name: 'Dead forest', lo: [.86, .97, 1.05], hi: [1.03, 1.01, .97], lift: [0, 0, .002], con: 1.05, sat: .24, red: .95, ex: 1.42, vig: 0.95, hal: [.50, .07, .04], mist: .04, grain: .055, split: .0009, clear: .70, rush: .8 },
+  dread: { name: 'Dead forest', lo: [.86, .97, 1.05], hi: [1.03, 1.01, .97], lift: [0, 0, .002], con: 1.05, sat: .24, red: .95, ex: 1.42, vig: 0.95, hal: [.50, .07, .04], mist: .04, grain: .055, split: .0004, clear: .70, rush: .8 },
 };
 const V3 = () => ({ value: new THREE.Vector3() }), F = (v = 0) => ({ value: v }), T = () => ({ value: null });
 export class Look {
