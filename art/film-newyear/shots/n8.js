@@ -1,0 +1,4 @@
+const mk=(F,k,l,s,o,v)=>{const p=l.pos(s,o),d=l.dir(s,3),q=F.P.newState(k,p[0],p[1],Math.atan2(-d[0],-d[1]));return Object.assign(q,{wx:d[0]*v,wz:d[1]*v,vx:v,speed:v,onRoad:true})};
+return {time:'night',pre:.6,seed:53,lights:true,hats:false,setup(F,G){F.car('sti');const l=this.l=F.track(),L=this.L=G.circuit.C.len,S=this.S=L+1150;Object.assign(G.me.s,mk(F,'sti',l,S,1.6,41));
+const add=(n,k,c,ds,o,v)=>F.friend({name:n,kind:k,color:c,s:mk(F,k,l,S+ds,o,v),pilot:F.pilot(l,S+ds,{o,v,g:45})});add('Nikos','evo','#d9dde0',15,-1.6,40);add('Eleni','gc8','#9e1219',9,1.7,40);add('Maria','cayman','#d39a0c',22,.4,41)},begin(F,G){F.me=F.pilot(this.l,this.S,{o:1.6,v:45,g:45})},
+cam(t,F,G){const s=G.me.s;F.look(F.behind(s,6.6-t*.6,-2.3+t*1.5,1.45),F.behind(s,-6,-.4,1.0),62,-.05+t*.03)}}

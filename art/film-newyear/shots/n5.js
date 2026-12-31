@@ -1,0 +1,5 @@
+return {time:'night',pre:2,seed:13,lights:true,setup(F,G){F.car('hilux',1);const l=this.l=F.ride('sea'),S=1500;Object.assign(G.me.s,F.put('hilux',l,S,-1.6,13));const i=G.cars.indexOf(G.me);
+F.friend({name:'Maria',ride:['me',i,1],hero:F.person({sex:1,hair:11,hc:'#8a5a2c',top:2,low:3,tc:'#f0b80e'})});F.friend({name:'Nikos',ride:['me',i,2],hero:F.person({hair:3,beard:4,top:6,tc:'#2f8fb0',low:3})});F.friend({name:'Eleni',ride:['me',i,3],hero:F.person({sex:1,hair:8,hc:'#1c1512',top:9,tc:'#d8262e',low:3})});F.friend({name:'Luca',ride:['me',i,4],hero:F.person({hair:0,top:4,low:3})});
+F.friend({name:'Andreas',kind:'mx5',color:'#d9dde0',s:F.put('mx5',l,S-10,1.7,13),pilot:F.pilot(l,S-10,{o:1.7,v:t=>15.6,g:8})});F.friend({name:'Yiota',kind:'wagon',color:'#1c4590',s:F.put('wagon',l,S-12,-1.6,13),pilot:F.pilot(l,S-12,{o:-1.6,v:15,g:8})})},begin(F,G){F.me=F.pilot(this.l,1500,{o:-1.6,v:15,g:7})},
+fill:[(F,G)=>F.behind(G.me.s,-1.5,-2.5,3.6),'#ffc890',5],
+cam(t,F,G){const s=G.me.s;F.look(F.behind(s,-2.9+t*.3,-2.6+t*.7,2.35),F.behind(s,1.5,.1,1.45),58,0)}}

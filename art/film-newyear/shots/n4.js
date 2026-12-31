@@ -1,0 +1,4 @@
+const C=[-1055.4,1338.6],ring=(q,a0,R,w,dl)=>{q.script=(q,t,dt)=>{const a=a0+w*t,v=w*R,k=dl+.06*Math.sin(t*3+a0);Object.assign(q.s,{x:C[0]+R*Math.cos(a),z:C[1]+R*Math.sin(a),th:Math.PI-a-k,wx:-Math.sin(a)*v,wz:Math.cos(a)*v,speed:v,r:-w,steer:.42,rpm:6200+500*Math.sin(t*5+a0),load:.9,skid:1,gy:F.groundH(C[0],C[1])});X.smoke(q.s,dt)}};
+const trio=(F,G,R=6.6,w=1.55,p0=0)=>{[['s2000','#d9dde0','Maria'],['mx5','#9e1219','Nikos'],['evo','#d39a0c','Eleni']].forEach(([k,c,n],i)=>{const q=F.friend({name:n,kind:k,color:c,s:F.P.newState(k,C[0],C[1],0)});ring(q,p0+i*2.094,R,w,.62);q.script(q,F.t,0)})};
+return {time:'night',pre:2.5,seed:19,lights:true,hats:false,k:.95,setup(F,G){F.car('sti');Object.assign(G.me.s,F.P.newState('sti',-1074,1352,-.9));X.tree(C[0],C[1],7.6,1.9);trio(F,G,6.6,1.55,0)},
+cam(t,F,G){const a=1.1+t*.25,h=31-t*3;F.look([C[0]+Math.sin(a)*9,F.groundH(...C)+h,C[1]+Math.cos(a)*9],[C[0],F.groundH(...C)+1,C[1]],52,.12)}}

@@ -1,0 +1,3 @@
+const Q0=[-1046,1337],D=[-.975,.222],at=(r,f)=>[Q0[0]+D[0]*f-D[1]*r,Q0[1]+D[1]*f+D[0]*r],face=Math.atan2(D[0],D[1]);
+return {time:'night',pre:.3,seed:5,hats:false,setup(F,G){F.car('sti');const p=at(0,8);Object.assign(G.me.s,F.P.newState('sti',p[0],p[1],face-.75))},lit(t){X.U.on.value=F.cl((t-.7)/1.6,0,1)},
+cam(t,F,G){const s=G.me.s,c=at(-1.2+t*.55,1.2+t*.2),y=F.groundH(s.x,s.z);F.look([c[0],y+1.0+t*.08,c[1]],[s.x-Math.sin(s.th)*.55,y+1.05,s.z-Math.cos(s.th)*.55],60,0)}}

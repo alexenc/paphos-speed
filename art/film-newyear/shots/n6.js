@@ -1,0 +1,6 @@
+const Q0=[-1046,1337],D=[-.975,.222],at=(r,f)=>[Q0[0]+D[0]*f-D[1]*r,Q0[1]+D[1]*f+D[0]*r],face=Math.atan2(D[0],D[1]);
+return {time:'night',pre:2.4,seed:20,lights:false,fill:[(F)=>{const p=at(-2,1.5);return[p[0],F.groundH(...p)+3.6,p[1]]},'#ffc890',4.5],setup(F,G){F.car('sti');Object.assign(G.me.s,F.P.newState('sti',-1074,1375,1.2));X.tree(...at(0,14.5),7.6,1.9);
+const H=[F.person({sex:1,hair:7,hc:'#5a3a22',top:2,tc:'#d8262e',low:3,lc:'#2b3a57'}),F.person({hair:3,beard:4,top:6,tc:'#2f8fb0',low:3,lc:'#c9b48a'}),F.person({sex:1,hair:11,hc:'#1c1512',top:9,tc:'#0f7a3a',low:3,lc:'#2b3a57'}),F.person({hair:0,top:4,low:3})];
+const party=(P,V,E)=>P.forEach((a,i)=>{const p=at(...a),v=at(V[i][0],V[i][1]);F.friend({name:['Maria','Nikos','Eleni','Luca'][i],hero:H[i],kind:['s2000','evo','mx5','gc8'][i],color:['#d9dde0','#d39a0c','#9e1219','#1c4590'][i],s:F.P.newState('sti',v[0],v[1],face+V[i][2]),foot:{x:p[0],z:p[1],th:face},emote:[E[i],F.now()+.2+i*.09]})});
+party([[-1.7,7.2],[-.6,7.6],[.6,7.6],[1.7,7.2]],[[-2.7,10.8,.7],[2.7,10.8,-.7],[-5.6,9.6,.9],[5.6,9.6,-.9]],[4,4,4,4])},
+cam(t,F,G){const c=at(-.8+t*.5,-.5+t*.2),l=at(0,8),y=F.groundH(...at(0,8));F.look([c[0],y+1.2,c[1]],[l[0],y+1.75,l[1]],56,0)}}
