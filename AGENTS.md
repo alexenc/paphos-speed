@@ -69,6 +69,7 @@ node tests/challenges.js       # in a second one: the Challenges panel and its b
 | the start screen and the buttons on phones | `handset.js` |
 | loading screen, pause menu | `menu.js`, `hero.js` |
 | how menus open, close and highlight | `motion.js` |
+| the touge event at `/touge` | `touge.js`, once more with `phone`, and `node test/touge.mjs` in `server/` |
 
 - Run the scripts that open several players one at a time. Together they run out of memory and report shader errors that aren't real.
 - Without a graphics card everything is slow, and frame rates mean nothing. Measure frame rates on a real card, at least 25 seconds after pressing Drive: until then shaders are still being compiled.
@@ -99,6 +100,14 @@ Units are metres. x points east, z points south, y up. The front of a car points
 | `handset.js` | phones only: the simpler start screen, buttons that show only while they do something; its looks are in the part "phones" at the end of `style.css`, under `body.phone` |
 | `motion.js` | the motion of the menus, with the part "motion" of `style.css` |
 | `event.js`, `track.js` | the event for the fastest lap: its board and sending laps; the line of the circuit, shared with the server |
+| `touge.html`, `touge.js`, `touge.css` | the touge event, a page of its own at `/touge` without the map of Paphos: loading, driving, practice, the three official runs a day |
+| `tougeroad.js`, `touge-platres.json` | its road and the hill as plain numbers, shared with the server. `art/touge_tracks.py` makes the JSON |
+| `tougemat.js`, `tougeland.js`, `tougetown.js`, `tougerain.js` | its surfaces, the road with forest and rails, the village, rain and headlights in the mist |
+| `tougelook.js` | the looks of the picture (key L): colour, grain, glow, all in one shader that `post.js` draws last (`post.last`). The main game has none |
+| `tougecar.js` | the one car of that event: grip, and `wild`: the handbrake turns the car in, gas pulls it round the bend, hard braking throws the weight forward and the nose runs wide. `rail`: touching a wall costs speed. `lock`: the wheels turn further at low speed. No other car has it. `BEFORE` is the driving before that, for comparing (key H) |
+| `tougetop.js` | the hardtop of the MX-5, which is there for practice only (`CARS` in `tougecar.js`, `save.car`) |
+| `tougecrowd.js`, `slim.js` | the people beside the road, their movements, flares and noise; a lighter body for people further away, also for `cells.js` |
+| `tougewreck.js`, `tougefog.js`, `tougeglass.js` | the crashed car in the second hairpin, the fog between the pines, rain and wipers on the windscreen |
 | `account.js` | usernames: the panel, sending the saved game to the server and putting two versions together |
 | `telemetry.js`, `replay.js` | the full trace of a lap, shared with the server, and playing one in the game: `/?replay=<number>`, for the owner only |
 | `news.js` | what is new on the start screen |
@@ -158,6 +167,16 @@ Units are metres. x points east, z points south, y up. The front of a car points
 - Whatever the player's own game does at the line, the message about the new lap can arrive before the finished one. `crossed()` in `server/stats/race.js` sorts that out.
 - While a recorded lap is shown (`WATCH` in `main.js`) `tick()` runs `tickLap()` instead, and nothing is saved.
 - Nothing the game sends is trusted, and the repository is public: a check must not depend on something hidden in the page.
+
+**The touge event**
+- On its page `./world.js` means `tougeroad.js`: by the import map in `touge.html`, and by the plugin `hill` in `server/build.mjs`. What `physics.js`, `drift.js` or another file used there takes from `world.js` must be in `tougeroad.js` too, or the page doesn't start.
+- The server checks each run with `tougeroad.js` (`check()` in `server/stats/touge.js`). A change to the road, to `room()` or to the car's grip can make honest runs fail there: run `node test/touge.mjs`.
+- Everybody drives the same standard car in official runs (`only` in `touge.js` keeps the others to practice). Nothing from the saved game of Paphos may reach it.
+- Nobody of the crowd may stand where the car can be when it arrives: `safe` in `tougecrowd.js` has to stay outside of `room()`. `tests/touge.js` checks it.
+- The road goes on past the start and the finish (`lead` and `tail` in the JSON), so `road.start` isn't near 0. Use `road.start` and `road.finish`, not `0` and `road.len`.
+- Fog and the drops on the glass are drawn with the smoke (`air.also` in `smoke.js`), after everything else. There a shader gets the finished picture (`pic`) and its depth (`dep`); with the light settings and on phones both are missing, so it needs a way without them (`deep`).
+- Pines, stones, signs and people keep away from the crashed car through `spot().round`. Build it before the forest asks.
+- Its pines (`bp1` to `bp3` in `trees.js`) are not in `SPEC`, or the main game would paint them as well while it loads.
 
 **Saved games**
 - With a username the saved game (`save` in `main.js`) also goes to the server. Two devices can change it at once: `combine()` in `account.js` puts them together. A new record (best time, highest speed) needs a rule there, a setting that belongs to the device goes into `LOCAL`; for everything else the latest change counts.

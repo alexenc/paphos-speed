@@ -14,11 +14,11 @@ const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 for (const f of fs.readdirSync(DIR, { recursive: true })) { const p = path.join(DIR, f); if (!fs.statSync(p).isFile()) continue; const n = '/' + f.replaceAll('\\', '/'), m = n.match(/^(.*?)(\.br|\.gz)?$/), o = files.get(m[1]) || {}; o[m[2] || 'raw'] = fs.readFileSync(p); files.set(m[1], o); }
 const SAFE = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'" };
 const web = http.createServer((q, r) => {
-  const u = q.url.split('?')[0], n = u === '/' ? '/index.html' : u; if (u === '/health') return r.end('ok');
+  const u = q.url.split('?')[0], n = u === '/' ? '/index.html' : u === '/touge' ? '/touge.html' : u, page = n === '/index.html' || n === '/touge.html'; if (u === '/health') return r.end('ok'); if (u === '/touge/') { r.writeHead(301, { ...SAFE, Location: '/touge' }); return r.end(); }
   if (!allow('get ' + net(addr(q)), GETS, 6e4)) { r.writeHead(429, { ...SAFE, 'Content-Type': 'text/plain', 'Retry-After': '60' }); return r.end('Too many requests'); }
   const o = files.get(n); if (!o || !['GET', 'HEAD'].includes(q.method)) { r.writeHead(o ? 405 : 404, { ...SAFE, 'Content-Type': 'text/plain' }); return r.end(o ? 'Not allowed' : 'Not found'); }
-  const a = String(q.headers['accept-encoding'] || ''), e = o['.br'] && /\bbr\b/.test(a) ? '.br' : o['.gz'] && /\bgzip\b/.test(a) ? '.gz' : 'raw', h = { ...SAFE, 'Content-Type': TYPE[path.extname(n)] || 'application/octet-stream', 'Content-Length': o[e].length, 'Cache-Control': n === '/index.html' ? 'no-cache' : 'public, max-age=31536000, immutable', Vary: 'Accept-Encoding' };
-  if (n === '/index.html' && !browser(q)) h['Set-Cookie'] = `paphos_browser=${randomBytes(12).toString('hex')}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax`;
+  const a = String(q.headers['accept-encoding'] || ''), e = o['.br'] && /\bbr\b/.test(a) ? '.br' : o['.gz'] && /\bgzip\b/.test(a) ? '.gz' : 'raw', h = { ...SAFE, 'Content-Type': TYPE[path.extname(n)] || 'application/octet-stream', 'Content-Length': o[e].length, 'Cache-Control': page ? 'no-cache' : 'public, max-age=31536000, immutable', Vary: 'Accept-Encoding' };
+  if (page && !browser(q)) h['Set-Cookie'] = `paphos_browser=${randomBytes(12).toString('hex')}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax`;
   if (e !== 'raw') h['Content-Encoding'] = e === '.br' ? 'br' : 'gzip'; r.writeHead(200, h); r.end(q.method === 'HEAD' ? undefined : o[e]);
 });
 

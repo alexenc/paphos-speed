@@ -4,7 +4,7 @@
 //   node stats.mjs password    set the password of /admin (typed in, never shown)
 //   node stats.mjs unlock NAME a new password for a player who forgot theirs
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { randomBytes, createHash, createHmac, scryptSync, scrypt, timingSafeEqual } from 'node:crypto'; import { DatabaseSync } from 'node:sqlite'; import { Reader } from 'mmdb-lib';
-import { QUESTS } from './spots.js'; import { makeRace, COOKIE, LAPMAX } from './race.js'; import { makeAccounts, ACCOUNT, SAVEMAX } from './accounts.js';
+import { QUESTS } from './spots.js'; import { makeRace, COOKIE, LAPMAX } from './race.js'; import { makeTouge, WAYMAX } from './touge.js'; import { makeAccounts, ACCOUNT, SAVEMAX } from './accounts.js';
 const DATA = path.resolve(process.env.DATA || 'data'), WEB = path.resolve(process.env.STATIC || 'admin'), GEO = process.env.GEO || 'geo', PORT = +process.env.PORT || 8080, ZONE = process.env.ZONE || 'UTC', CONTACT = process.env.CONTACT || '';
 const HOUR = 36e5, DAY = 864e5, KEEP = 365 * DAY, PASS = path.join(DATA, 'password'), LIVE = 75e3;
 fs.mkdirSync(DATA, { recursive: true });
@@ -45,7 +45,7 @@ const open = () => all('SELECT code, title, players, max FROM live.rooms WHERE p
 const sweep = () => run('DELETE FROM live.rooms WHERE players=0 OR seen<?', Date.now() - FRESH); sweep(); setInterval(() => { try { sweep(); } catch (e) { console.log('sweep failed:', e.message); } }, SWEEP).unref();
 
 // ---------- where an address is, from files on this computer
-const race = makeRace(DATA), accounts = makeAccounts(DATA, race);
+const race = makeRace(DATA), touge = makeTouge(race), accounts = makeAccounts(DATA, race);
 const known = new Set(JSON.parse(fs.readFileSync(path.join(WEB, 'names.json'), 'utf8'))), files = {}; let geo = [];
 const loadGeo = () => { try { geo = fs.readdirSync(GEO).filter(f => f.endsWith('.mmdb')).map(f => new Reader(fs.readFileSync(path.join(GEO, f)))); } catch (e) { console.log('no location file:', e.code || e.message); } }; loadGeo();
 const place = ip => { for (const r of geo) { try { const g = r.get(ip); if (g) return [g.country_code || g.country?.iso_code || '', String(g.city?.names?.en || (typeof g.city === 'string' ? g.city : '')).slice(0, 60)]; } catch { } } return ['', '']; };
@@ -145,13 +145,14 @@ const web = http.createServer(async (q, r) => {
     if (q.method === 'GET' && Object.hasOwn(OPEN, p)) return out(200, files[OPEN[p]], { 'Content-Type': TYPE[path.extname(OPEN[p])], ...(p.endsWith('woff2') ? { 'Cache-Control': 'public, max-age=604800' } : {}) });
     const secure = `Path=/; Secure; HttpOnly; SameSite=Lax`, a = net(addr(q)), token = cookie(q, ACCOUNT), me = accounts.who(token), racer = me ? me.racer : cookie(q, COOKIE), device = (k, v, age = 31536000) => `${k}=${v}; Max-Age=${age}; ${secure}`;     // with a username you are its player on every device
     if (q.method === 'GET' && p === '/stats/race') return race.look(a) ? out(200, race.state(racer, u.searchParams.get('page') || 1, u.searchParams.get('find') || '')) : out(429, { error: 'Too much' });                                             // the event and its board
+    if (q.method === 'GET' && p === '/stats/touge') return race.look(a) ? out(...touge.state(racer, u.searchParams.get('road'))) : out(429, { error: 'Too much' });                                                                      // the touge event (touge.js)
     if (q.method === 'GET' && p === '/stats/me') return race.look(a) ? me ? out(...accounts.me(me, a, +u.searchParams.get('rev'))) : out(200, { name: null }) : out(429, { error: 'Too much' });
     if (q.method === 'POST') {
       if (!ours(q)) return out(403, { error: 'Not from this site' }); const n = (flood.get(a) || 0) + 1; flood.set(a, n); if (n > 600) return out(429, { error: 'Too much' });
       if (p === '/stats/hit') { const b = json(await body(q, 8192)); if (!cookie(q, 'paphos_skip')) tx(() => hit(b, addr(q), String(q.headers['user-agent'] || ''))); r.writeHead(204, SAFE); return r.end(); }
-      if (p === '/stats/race/join') {
+      if (p === '/stats/race/join' || p === '/stats/touge/join') {
         const b = json(await body(q, 1000)); if (!accounts.mayUse(me, b?.name)) return out(409, { error: me ? `On the board you are ${me.name}.` : 'That name is somebody\'s username. If it is yours, sign in first.' });
-        const [c, x, id] = race.join(racer, a, me ? { name: me.name } : b); if (id && me) accounts.bind(me.no, id); return out(c, x, id && !me ? { 'Set-Cookie': device(COOKIE, id) } : {});
+        const [c, x, id] = race.join(racer, a, me ? { name: me.name } : b); if (id && me) accounts.bind(me.no, id); const T = p === '/stats/touge/join' && c === 200 ? touge.state(id || racer, b?.road) : [c, x]; return out(...T, id && !me ? { 'Set-Cookie': device(COOKIE, id) } : {});
       }
       if (p === '/stats/me/claim') { const [c, x, t] = await accounts.claim(me ? '' : racer, a, json(await body(q, SAVEMAX + 2000))); return out(c, x, t ? { 'Set-Cookie': [device(ACCOUNT, t), device(COOKIE, '', 0)] } : {}); }
       if (p === '/stats/me/enter') { const [c, x, t] = await accounts.enter(a, json(await body(q, 2000))); return out(c, x, t ? { 'Set-Cookie': device(ACCOUNT, t) } : {}); }
@@ -163,6 +164,9 @@ const web = http.createServer(async (q, r) => {
         if (p === '/stats/me/delete') { const [c, x] = await accounts.remove(me, a, b); return out(c, x, c === 200 ? { 'Set-Cookie': device(ACCOUNT, '', 0) } : {}); }
         return out(404, { error: 'Not found' });
       }
+      if (p === '/stats/touge/start') return out(...touge.start(racer, a, json(await body(q, 1000))));
+      if (p === '/stats/touge/finish') { const at = Date.now(); return out(...touge.finish(racer, json(await body(q, WAYMAX)), at)); }
+      if (p === '/stats/touge/drop') return out(...touge.drop(racer, json(await body(q, 1000))));
       if (p === '/stats/race/start') return out(...race.begin(racer, a));
       if (p === '/stats/race/lap') { const at = Date.now(); return out(...race.lap(racer, a, json(await body(q, LAPMAX)), at)); }
       // a username stays with its laps and progress: this only signs the device out. Deleting a username is in the game
