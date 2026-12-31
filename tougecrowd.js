@@ -116,21 +116,10 @@ export function people(dt, cam, s, live) {
 }
 export const crowdStats = () => ({ all: L.length, flares: L.filter(p => p.flare).length, drawn: KINDS.map(K => K.lod.map(l => l.n)), L });
 
-// ---------- their sound: some thirty voices that shout and hold a vowel, a few whistles, and now and then an air horn. Louder the more of them stand near
-const RATE = 22050, LONG = 6; let voices = null, out = null, side = null, horn = 3;
-export function* rehearse() {
-  const n = RATE * LONG, b = [new Float32Array(n), new Float32Array(n)], VOW = [[730, 1090], [570, 840], [530, 1840], [300, 870], [640, 1190]];
-  for (let v = 0; v < 34; v++) {
-    const f0 = Math.random() < .35 ? 240 + Math.random() * 170 : 130 + Math.random() * 110, len = Math.floor(RATE * (.5 + Math.random() * 1.5)), t0 = Math.floor(Math.random() * n), [a, c] = VOW[Math.floor(Math.random() * VOW.length)], up = .1 + Math.random() * .35, p = .15 + Math.random() * .7, g = .10 + Math.random() * .12; let ph = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
-    const R1 = .985, R2 = .978, k1 = 2 * R1 * cos(2 * PI * a / RATE), k2 = 2 * R2 * cos(2 * PI * c / RATE);
-    for (let i = 0; i < len; i++) { const t = i / len; ph += f0 * (1 + up * sin(PI * Math.min(1, t * 1.4)) + .012 * sin(i * .0016 + v)) / RATE; ph -= Math.floor(ph); const s = (ph < .5 ? 1 - ph * 4 : 0) + (Math.random() - .5) * .5, e = Math.min(1, t * 9) * (1 - t) ** .6, u = s + k1 * x1 - R1 * R1 * x2, w = s + k2 * y1 - R2 * R2 * y2; x2 = x1; x1 = u; y2 = y1; y1 = w; const o = (u * .035 + w * .03) * e * g, j = (t0 + i) % n; b[0][j] += o * (1 - p); b[1][j] += o * p; }
-    yield v / 34;
-  }
-  for (let w = 0; w < 4; w++) { const t0 = Math.floor(Math.random() * n), len = RATE * .55, f = 2100 + Math.random() * 700; let ph = 0; for (let i = 0; i < len; i++) { const t = i / len; ph += 2 * PI * (f + 520 * sin(PI * t * 1.5)) / RATE; const o = sin(ph) * sin(PI * t) * .035; b[w % 2][(t0 + i) % n] += o; b[1 - w % 2][(t0 + i) % n] += o * .4; } }
-  voices = b;
-}
-export function shout(ac, vol, dt) {
-  if (!ac || !voices) return; if (!out) { const q = ac.createBuffer(2, voices[0].length, RATE); q.copyToChannel(voices[0], 0); q.copyToChannel(voices[1], 1); const s = ac.createBufferSource(); s.buffer = q; s.loop = true; out = ac.createGain(); out.gain.value = 0; side = ac.createStereoPanner(); s.connect(out).connect(side).connect(ac.destination); s.start(); }
-  out.gain.setTargetAtTime(document.hidden ? 0 : vol * noise ** 1.2 * .8, ac.currentTime, .18); side.pan.setTargetAtTime(pan * .5, ac.currentTime, .2);
-  if (noise > .35 && (horn -= dt) < 0) { horn = 5 + Math.random() * 7; const g = ac.createGain(), f = ac.createBiquadFilter(), t = ac.currentTime; f.type = 'lowpass'; f.frequency.value = 2600; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .035, t + .03); g.gain.setValueAtTime(vol * .035, t + .7); g.gain.linearRampToValueAtTime(0, t + .85); for (const h of [466, 554]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = h; o.connect(f); o.start(t); o.stop(t + .9); } f.connect(g).connect(side); }
+// ---------- their sound: only air horns now and then, where many of them stand. Shouting made by code sounded like ghosts
+let side = null, horn = 2;
+export function honk(ac, vol, dt) {
+  if (!ac || noise < .3 || (horn -= dt) > 0) return; horn = 4 + Math.random() * 7; const g = ac.createGain(), f = ac.createBiquadFilter(), t = ac.currentTime, up = 1 + (Math.random() - .5) * .12, n = Math.random() < .4 ? 2 : 1; if (!side) { side = ac.createStereoPanner(); side.connect(ac.destination); } side.pan.value = pan * .6;
+  f.type = 'lowpass'; f.frequency.value = 2600; g.gain.setValueAtTime(0, t); for (let i = 0; i < n; i++) { const a = t + i * .34, e = a + (n > 1 ? .24 : .7); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(vol * .035, a + .03); g.gain.setValueAtTime(vol * .035, e); g.gain.linearRampToValueAtTime(0, e + .06); }
+  for (const h of [466, 554]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = h * up; o.connect(f); o.start(t); o.stop(t + 1); } f.connect(g).connect(side);
 }
